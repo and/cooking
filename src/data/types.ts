@@ -1,0 +1,66 @@
+// The model, in engineering terms:
+//   Technique  = a reusable function. Learn it once, use it everywhere.
+//   Pattern    = a class: a pipeline of techniques with open slots.
+//   Dish       = a configured pattern: slots filled, some steps overridden.
+//   CookLog    = an instance: one real attempt, with a score and a note.
+// Patterns are built by composition (a pipeline of techniques), not by deep
+// inheritance, because real dishes belong to several families at once.
+
+export type CreditId = string
+
+export interface Technique {
+  id: string
+  name: string
+  family: 'foundation' | 'tempering' | 'base' | 'finish' | 'prep'
+  why: string
+  steps: string[]
+  doneWhen: string
+  failures: Record<string, string> // symptom -> fix
+  credits?: CreditId[]
+}
+
+/** A pipeline step: either a technique, or an open slot the dish fills. */
+export type Step = { technique: string } | { slot: string; label: string }
+
+export interface Pattern {
+  id: string
+  name: string
+  summary: string
+  pipeline: Step[]
+  rules: string[]
+  /** Which ingredient tags each slot accepts (used by the Fridge view). */
+  slots: Record<string, string[]>
+  credits?: CreditId[]
+}
+
+export interface Dish {
+  id: string
+  name: string
+  pattern: string
+  region: 'Kerala' | 'North India' | 'Everyday'
+  fills: Record<string, string>
+  /** Prep techniques the slot ingredients need, run where the slot sits. */
+  prep?: string[]
+  /** Replace a technique in the pattern's pipeline: original id -> new id. */
+  swaps?: Record<string, string>
+  /** Extra notes that change how a step is done for this dish. */
+  overrides?: Record<string, string>
+  ingredients: string[]
+  draft: boolean
+}
+
+export interface Stage {
+  n: number
+  title: string
+  idea: string
+  dishes: string[]
+}
+
+export interface Credit {
+  id: string
+  concept: string
+  who: string
+  work: string
+  url?: string
+  note?: string
+}

@@ -1,0 +1,232 @@
+import { useMemo, useState } from 'react'
+import { CreditChip, type GoCredit } from '../App'
+import { dishById, dishes, stages } from '../data/dishes'
+import { patternById, patterns } from '../data/patterns'
+import { techniqueById, techniques } from '../data/techniques'
+import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
+
+const ROW = 36
+const TOP = 46
+const COL = { t: { x: 16, w: 210 }, p: { x: 300, w: 170 }, d: { x: 548, w: 200 } }
+
+type Sel = { kind: 't' | 'p' | 'd'; id: string } | null
+
+const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
+
+export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; toggle: (id: string) => void; goCredit: GoCredit }) {
+  const [sel, setSel] = useState<Sel>({ kind: 't', id: 'bhuna' })
+
+  const orderedDishes = useMemo(() => stages.flatMap((s) => s.dishes).map((id) => dishById[id]), [])
+  const pos = useMemo(() => {
+    const m: Record<string, { x: number; y: number; w: number }> = {}
+    techniques.forEach((t, i) => (m['t:' + t.id] = { ...COL.t, y: TOP + i * ROW }))
+    const pGap = (techniques.length * ROW) / patterns.length
+    patterns.forEach((p, i) => (m['p:' + p.id] = { ...COL.p, y: TOP + i * pGap + pGap / 2 - ROW / 2 }))
+    const dGap = (techniques.length * ROW) / orderedDishes.length
+    orderedDishes.forEach((d, i) => (m['d:' + d.id] = { ...COL.d, y: TOP + i * dGap + dGap / 2 - ROW / 2 }))
+    return m
+  }, [orderedDishes])
+
+  const edges = useMemo(() => {
+    const e: { from: string; to: string }[] = []
+    for (const p of patterns) for (const t of new Set(patternTechniques(p))) e.push({ from: 't:' + t, to: 'p:' + p.id })
+    for (const d of dishes) {
+      e.push({ from: 'p:' + d.pattern, to: 'd:' + d.id })
+      for (const t of [...Object.values(d.swaps ?? {}), ...(d.prep ?? [])]) e.push({ from: 't:' + t, to: 'd:' + d.id })
+    }
+    return e
+  }, [])
+
+  // What's connected to the selection
+  const hot = useMemo(() => {
+    const s = new Set<string>()
+    if (!sel) return s
+    const key = `${sel.kind}:${sel.id}`
+    s.add(key)
+    if (sel.kind === 't') {
+      usedBy(sel.id).forEach((d) => s.add('d:' + d.id))
+      patterns.filter((p) => patternTechniques(p).includes(sel.id)).forEach((p) => s.add('p:' + p.id))
+    } else if (sel.kind === 'p') {
+      patternTechniques(patternById[sel.id]).forEach((t) => s.add('t:' + t))
+      dishes.filter((d) => d.pattern === sel.id).forEach((d) => s.add('d:' + d.id))
+    } else {
+      const d = dishById[sel.id]
+      s.add('p:' + d.pattern)
+      techniquesFor(d).forEach((t) => s.add('t:' + t))
+    }
+    return s
+  }, [sel])
+
+  const height = TOP + techniques.length * ROW + 10
+  const curve = (a: string, b: string) => {
+    const A = pos[a], B = pos[b]
+    const x1 = A.x + A.w, y1 = A.y + 14, x2 = B.x, y2 = B.y + 14
+    const mx = (x1 + x2) / 2
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`
+  }
+  const unlockedCount = dishes.filter((d) => progress(d, learned).unlocked).length
+
+  return (
+    <>
+      <div className="lede">
+        <div>
+          <h2>Learn a technique once. Watch it unlock dishes.</h2>
+          <p>
+            Tap a technique to mark it learned (yellow). A dish turns green when you know every technique it needs. Tap
+            <b> onion bhuna</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
+          </p>
+        </div>
+        <div className="card" style={{ textAlign: 'center', padding: '10px 18px' }}>
+          <div className="mono" style={{ fontSize: '2rem', fontWeight: 600 }}>
+            {unlockedCount}/{dishes.length}
+          </div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>dishes unlocked</div>
+        </div>
+      </div>
+
+      <div className="map-layout">
+        <div className="graph-wrap">
+          <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and dishes">
+            <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
+            <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
+            <text className="col-label" x={COL.d.x} y={26}>Dishes · configs</text>
+            {edges.map((e, i) => {
+              const isHot = hot.has(e.from) && hot.has(e.to) && (e.from === `${sel?.kind}:${sel?.id}` || e.to === `${sel?.kind}:${sel?.id}` || sel?.kind === 'd')
+              return <path key={i} d={curve(e.from, e.to)} className={`edge ${isHot ? 'hot' : sel ? 'dim' : ''}`} />
+            })}
+            {techniques.map((t) => {
+              const p = pos['t:' + t.id]
+              const cls = ['node', learned.has(t.id) && 'learned', sel?.kind === 't' && sel.id === t.id && 'sel', sel && !hot.has('t:' + t.id) && 'dim']
+              return (
+                <g key={t.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
+                  onClick={() => { toggle(t.id); setSel({ kind: 't', id: t.id }) }} tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(t.id); setSel({ kind: 't', id: t.id }) } }}
+                  role="button" aria-pressed={learned.has(t.id)} aria-label={`${t.name}${learned.has(t.id) ? ', learned' : ''}`}>
+                  <rect width={p.w} height={28} rx={6} />
+                  <text x={10} y={18.5}>{learned.has(t.id) ? '✓ ' : ''}{t.name}</text>
+                </g>
+              )
+            })}
+            {patterns.map((pt) => {
+              const p = pos['p:' + pt.id]
+              const cls = ['node', sel?.kind === 'p' && sel.id === pt.id && 'sel', sel && !hot.has('p:' + pt.id) && 'dim']
+              return (
+                <g key={pt.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
+                  onClick={() => setSel({ kind: 'p', id: pt.id })} role="button" tabIndex={0} aria-label={`Pattern ${pt.name}`}
+                  onKeyDown={(e) => e.key === 'Enter' && setSel({ kind: 'p', id: pt.id })}>
+                  <rect width={p.w} height={28} rx={14} style={{ strokeDasharray: '4 3' }} />
+                  <text x={12} y={18.5} style={{ fontStyle: 'italic' }}>{pt.name}</text>
+                </g>
+              )
+            })}
+            {orderedDishes.map((d) => {
+              const p = pos['d:' + d.id]
+              const pr = progress(d, learned)
+              const cls = ['node', pr.unlocked && 'unlocked full', !pr.unlocked && pr.known.length / pr.need.length >= 0.75 && 'unlocked',
+                sel?.kind === 'd' && sel.id === d.id && 'sel', sel && !hot.has('d:' + d.id) && 'dim']
+              return (
+                <g key={d.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
+                  onClick={() => setSel({ kind: 'd', id: d.id })} role="button" tabIndex={0}
+                  aria-label={`${d.name}: ${pr.known.length} of ${pr.need.length} techniques known`}
+                  onKeyDown={(e) => e.key === 'Enter' && setSel({ kind: 'd', id: d.id })}>
+                  <rect width={p.w} height={28} rx={6} />
+                  <text x={10} y={18.5}>{d.name}</text>
+                  <text x={p.w - 10} y={18.5} textAnchor="end" className="meter">{pr.known.length}/{pr.need.length}</text>
+                </g>
+              )
+            })}
+          </svg>
+        </div>
+
+        <aside className="side">
+          <Detail sel={sel} learned={learned} toggle={toggle} goCredit={goCredit} select={setSel} />
+          <div className="legend card" style={{ marginTop: 0 }}>
+            <span><i style={{ background: 'var(--turmeric)' }} />learned</span>
+            <span><i style={{ background: 'var(--leaf-soft)', borderColor: 'var(--leaf)' }} />almost</span>
+            <span><i style={{ background: 'var(--leaf)' }} />unlocked</span>
+            <span><i style={{ borderStyle: 'dashed', borderRadius: 8 }} />pattern</span>
+          </div>
+        </aside>
+      </div>
+
+      <h3 style={{ marginTop: 36, fontSize: '1.4rem' }}>The path</h3>
+      <div className="stages">
+        {stages.map((s) => (
+          <div className="stage" key={s.n}>
+            <div className="n">STAGE {s.n}</div>
+            <h4>{s.title}</h4>
+            <p>{s.idea}</p>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Detail({ sel, learned, toggle, goCredit, select }: { sel: Sel; learned: Set<string>; toggle: (id: string) => void; goCredit: GoCredit; select: (s: Sel) => void }) {
+  if (!sel) return <div className="card">Tap any node.</div>
+  if (sel.kind === 't') {
+    const t = techniqueById[sel.id]
+    const users = usedBy(t.id)
+    return (
+      <div className="card">
+        <span className="mono" style={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>TECHNIQUE · {t.family}</span>
+        <h3>{t.name}</h3>
+        <p style={{ margin: 0 }}>{t.why}</p>
+        <div className="donewhen"><b>Done when</b>{t.doneWhen}</div>
+        <p className="kv" style={{ marginTop: 12 }}>
+          Used by <b>{users.length}</b> dish{users.length === 1 ? '' : 'es'}: {users.map((d) => d.name).join(', ') || '—'}
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button className={`btn ${learned.has(t.id) ? '' : 'primary'}`} onClick={() => toggle(t.id)}>
+            {learned.has(t.id) ? 'Mark not learned' : 'Mark learned'}
+          </button>
+          <CreditChip ids={t.credits} go={goCredit} />
+        </div>
+      </div>
+    )
+  }
+  if (sel.kind === 'p') {
+    const p = patternById[sel.id]
+    return (
+      <div className="card">
+        <span className="mono" style={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>PATTERN · class</span>
+        <h3>{p.name}</h3>
+        <p style={{ margin: 0 }}>{p.summary}</p>
+        <ul>{p.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+        <p className="kv">Instances: {dishes.filter((d) => d.pattern === p.id).map((d) => d.name).join(', ')}</p>
+        <CreditChip ids={p.credits} go={goCredit} />
+      </div>
+    )
+  }
+  const d = dishById[sel.id]
+  const pr = progress(d, learned)
+  return (
+    <div className="card">
+      <span className={`pill ${regionClass(d.region)}`}>{d.region}</span> {d.draft && <span className="draft">draft</span>}
+      <h3 style={{ marginTop: 10 }}>{d.name}</h3>
+      <p className="kv" style={{ margin: 0 }}>
+        <i>{patternById[d.pattern].name}</i> with {Object.values(d.fills).join(', ')}
+      </p>
+      <p style={{ marginBottom: 4 }}>
+        You know <b>{pr.known.length} of {pr.need.length}</b> techniques.
+      </p>
+      {pr.missing.length > 0 ? (
+        <>
+          <span className="kv">Still to learn:</span>
+          <ul>
+            {pr.missing.map((m) => (
+              <li key={m}>
+                <button className="credit-chip" style={{ fontSize: '0.95rem', fontFamily: 'var(--body)' }} onClick={() => select({ kind: 't', id: m })}>
+                  {techniqueById[m].name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p style={{ color: 'var(--leaf)', fontWeight: 700 }}>Unlocked. Go cook it.</p>
+      )}
+    </div>
+  )
+}
