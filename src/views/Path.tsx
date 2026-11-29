@@ -1,9 +1,9 @@
 import type { Nav } from '../App'
-import { dishById, stages } from '../data/dishes'
+import { dishById, groupById, stages } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
-import { blockers, dishStatus, stageOpen, type CookLog } from '../progress'
+import { blockers, dishStatus, itemDishes, itemDone, stageOpen, type CookLog } from '../progress'
 
 const LABEL = { cooked: 'cooked', next: 'up next', open: 'open', locked: 'locked' }
 
@@ -31,16 +31,23 @@ export function PathView({ logs, cooked, learned, nav }: { logs: CookLog[]; cook
               </div>
               <div className="path-dishes">
                 {s.dishes.map((id) => {
-                  const d = dishById[id]
-                  const st = dishStatus(d, cooked)
+                  // A group (e.g. Rice) shows as one card; it opens the variant you cooked, or the default.
+                  const group = groupById[id]
+                  const variants = itemDishes(id)
+                  const d = dishById[variants.find((v) => cooked.has(v)) ?? variants[0]]
+                  const st = itemDone(id, cooked) ? 'cooked' : dishStatus(d, cooked)
                   const pr = progress(d, learned)
-                  const times = logs.filter((l) => l.dishId === id).length
+                  const times = logs.filter((l) => variants.includes(l.dishId)).length
                   const block = st === 'locked' ? blockers(d, cooked) : []
                   return (
-                    <button key={id} className={`dish-card ${st}`} onClick={() => nav('cook', id)}>
+                    <button key={id} className={`dish-card ${st}`} onClick={() => nav('cook', d.id)}>
                       <span className="status mono">{LABEL[st]}{times > 0 ? ` ×${times}` : ''}</span>
-                      <b>{d.name}</b>
-                      <small><i>{patternById[d.pattern].name}</i> · {d.region}</small>
+                      <b>{group ? group.name : d.name}</b>
+                      {group ? (
+                        <small>Choose: {variants.map((v) => dishById[v].name.replace(/ rice$/i, '')).join(' · ')}</small>
+                      ) : (
+                        <small><i>{patternById[d.pattern].name}</i> · {d.region}</small>
+                      )}
                       <small>{pr.missing.length ? `${pr.missing.length} new technique${pr.missing.length === 1 ? '' : 's'}` : 'all techniques known'}</small>
                       {block.length > 0 && <small className="blocked">first cook: {block.slice(0, 2).map((b) => b.name).join(', ')}{block.length > 2 ? '…' : ''}</small>}
                     </button>

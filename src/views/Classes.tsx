@@ -21,7 +21,7 @@ export function ClassesView({ goCredit, nav }: { goCredit: GoCredit; nav: Nav })
     <>
       <div className="lede">
         <div>
-          <h2>Every dish is a pattern, configured.</h2>
+          <h2>Every dish is a subclass of a pattern.</h2>
           <p>
             Pick a dish. Plain blocks are inherited from its pattern, green blocks are slots it fills, yellow blocks are
             techniques swapped in, and red notes are overrides. Try <b>egg roast</b>: a North Indian masala-curry pattern
@@ -72,7 +72,7 @@ export function ClassesView({ goCredit, nav }: { goCredit: GoCredit; nav: Nav })
             <ul style={{ margin: '10px 0' }}>{pattern.rules.map((r) => <li key={r}>{r}</li>)}</ul>
             {siblings.length > 0 && (
               <p className="why">
-                <b>Same class, other instances:</b>{' '}
+                <b>Other subclasses of {pattern.name}:</b>{' '}
                 {siblings.map((s, i) => (
                   <span key={s.id}>{i > 0 && ', '}<button className="credit-chip" style={{ fontSize: '0.95rem', fontFamily: 'var(--body)' }} onClick={() => setId(s.id)}>{s.name}</button></span>
                 ))}
@@ -97,19 +97,25 @@ function CodeView({ dish }: { dish: Dish }) {
   const S = (s: string) => <span className="s">'{s}'</span>
   const C = (s: string) => <span className="c">// {s}</span>
   const lines: ReactNode[] = []
-  lines.push(<>{C(`pattern: ${p.summary}`)}</>)
-  lines.push(<>{K('class')} {p.name.replace(/\s/g, '')} {K('extends')} Pattern {'{'}</>)
+  const pascal = (s: string) => s.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join('')
+  const base = pascal(p.name)
+  const sub = pascal(dish.name)
+  lines.push(<>{C(`pattern = class with open slots: ${p.summary}`)}</>)
+  lines.push(<>{K('abstract class')} {base} {K('extends')} Pattern {'{'}</>)
   lines.push(<>  pipeline = [{p.pipeline.map((s, i) => <span key={i}>{i > 0 && ', '}{'technique' in s ? s.technique : <span className="n">slot({S(s.slot)})</span>}</span>)}]</>)
   lines.push(<>{'}'}</>)
   lines.push(<> </>)
-  lines.push(<>{K('const')} {dish.id} = {K('new')} {p.name.replace(/\s/g, '')}({'{'}</>)
-  for (const [k, v] of Object.entries(dish.fills)) lines.push(<>  {k}: {S(v)},</>)
-  if (dish.prep?.length) lines.push(<>  prep: [{dish.prep.map((x) => S(x)).reduce<ReactNode[]>((a, b, i) => (i ? [...a, ', ', b] : [b]), [])}],</>)
-  for (const [k, v] of Object.entries(dish.swaps ?? {})) lines.push(<>  {C(`swap: ${k} → ${v}`)}{'\n'}  {k}: {v},</>)
-  for (const [k, v] of Object.entries(dish.overrides ?? {})) lines.push(<>  {C('override')}{'\n'}  {k}: {S(v)},</>)
-  lines.push(<>{'})'}</>)
+  lines.push(<>{C('dish = subclass: fills the slots, swaps or overrides steps')}</>)
+  lines.push(<>{K('class')} {sub} {K('extends')} {base} {'{'}</>)
+  for (const [k, v] of Object.entries(dish.fills)) lines.push(<>  {k} = {S(v)}</>)
+  if (dish.prep?.length) lines.push(<>  prep = [{dish.prep.map((x) => S(x)).reduce<ReactNode[]>((a, b, i) => (i ? [...a, ', ', b] : [b]), [])}]</>)
+  for (const [k, v] of Object.entries(dish.swaps ?? {})) lines.push(<>  {C(`swap: ${k} → ${v}`)}{'\n'}  {k} = {v}</>)
+  for (const [k, v] of Object.entries(dish.overrides ?? {})) lines.push(<>  {C('override')}{'\n'}  {k} = {S(v)}</>)
+  lines.push(<>{'}'}</>)
   lines.push(<> </>)
-  lines.push(<>{C('each time you cook = one run of .cook(), saved as a cook log')}</>)
-  lines.push(<>{dish.id}.cook({'{'} servings: <span className="n">2</span>, score: {'{'} taste: <span className="n">4</span> {'}'}, fixNext: {S('…')} {'}'})</>)
+  lines.push(<>{C('each time you cook = a new instance, saved as a cook log')}</>)
+  lines.push(<>{K('const')} tuesday = {K('new')} {sub}({'{'} servings: <span className="n">2</span> {'}'})</>)
+  lines.push(<>tuesday.score = {'{'} taste: <span className="n">4</span>, texture: <span className="n">3</span> {'}'}</>)
+  lines.push(<>tuesday.fixNext = {S('…')}</>)
   return <pre className="code">{lines.map((l, i) => <div key={i}>{l}</div>)}</pre>
 }

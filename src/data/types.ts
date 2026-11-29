@@ -1,8 +1,8 @@
 // The model, in engineering terms:
 //   Technique  = a reusable function. Learn it once, use it everywhere.
-//   Pattern    = a class: a pipeline of techniques with open slots.
-//   Dish       = an instance of a pattern: slots filled, some steps overridden.
-//   CookLog    = one run of dish.cook(): a real attempt, with a score and a note.
+//   Pattern    = an abstract class: a pipeline of techniques with open slots.
+//   Dish       = a subclass of a pattern: slots filled, some steps swapped or overridden.
+//   CookLog    = an instance: one real time you cooked the dish, with its own score and note.
 // Patterns are built by composition (a pipeline of techniques), not by deep
 // inheritance, because real dishes belong to several families at once.
 
@@ -62,6 +62,8 @@ export interface Dish {
   /** Quantities for 2 servings. */
   amounts: string[]
   timers: { label: string; min: number }[]
+  /** Variants of one thing (e.g. rice) share a group and show as one card on the path. */
+  group?: string
   /** Dishes to eat it with, to make a meal. */
   serveWith?: string[]
   draft: boolean
@@ -88,4 +90,12 @@ export interface GlossaryEntry {
   /** Other spellings or forms to match in text. */
   match?: string[]
   meaning: string
+}
+
+export interface DishGroup {
+  id: string
+  name: string
+  blurb: string
+  /** First is the default. */
+  variants: string[]
 }

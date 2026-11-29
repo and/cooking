@@ -105,8 +105,8 @@ export default function App() {
         <div className="stamp" aria-hidden="true">
           <span>technique</span><b>function</b>
           <span>pattern</span><b>class</b>
-          <span>dish</span><b>instance</b>
-          <span>cook log</span><i>a run of .cook()</i>
+          <span>dish</span><b>subclass</b>
+          <span>cook log</span><i>instance</i>
         </div>
       </header>
 
@@ -135,8 +135,7 @@ export default function App() {
 
       <footer className="foot">
         <span>
-          All recipes are drafts, to be corrected by people who cook them. Your progress stays in this browser. Name inspired
-          by Michael Chu’s <a href="https://www.cookingforengineers.com/">Cooking For Engineers</a>.
+          All recipes are drafts, to be corrected by people who cook them. Your progress stays in this browser.
         </span>
         <span>
           <a href="https://github.com/and/cooking">Source on GitHub</a> · <button className="credit-chip" onClick={() => nav('credits')}>All credits</button>

@@ -33,6 +33,7 @@ export const glossary: GlossaryEntry[] = [
   { term: 'ash gourd', meaning: 'A large, mild, watery gourd (winter melon). Cucumber is an easy stand-in.' },
   { term: 'ginger-garlic', match: ['ginger-garlic paste'], meaning: 'Ginger and garlic crushed together into a paste, roughly equal amounts.' },
   { term: 'whistle', match: ['whistles'], meaning: 'The loud release of steam from an Indian pressure cooker. Recipes often count time in whistles.' },
+  { term: 'Sona Masoori', meaning: 'A light, medium-grain white rice from South India. The everyday rice in most Bangalore homes and shops.' },
   { term: 'basmati', meaning: 'A long-grain, fragrant rice. Cooked so the grains stay separate.' },
   { term: 'matta', match: ['matta rice'], meaning: 'Kerala red rice (also Palakkadan matta): parboiled, with a red bran layer. Chewy, nutty, the everyday rice of Kerala.' },
   { term: 'atta', meaning: 'Finely ground whole wheat flour, used for chapatis.' },

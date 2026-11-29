@@ -1,4 +1,4 @@
-import { dishById, stages } from './data/dishes'
+import { dishById, groupById, stages } from './data/dishes'
 import { techniqueById } from './data/techniques'
 import type { Dish, Question } from './data/types'
 import { techniquesFor } from './engine'
@@ -27,41 +27,49 @@ export function learnedSet(logs: CookLog[], known: string[]): Set<string> {
   return s
 }
 
-/** Stage 1 is always open. A later stage opens once every dish in the stage before it has been cooked. */
+// A stage item is either a dish id or a group id (e.g. "rice": cook any one variant).
+export const itemOf = (dishId: string) => dishById[dishId]?.group ?? dishId
+export const itemDishes = (item: string): string[] => groupById[item]?.variants ?? [item]
+export const itemName = (item: string) => groupById[item]?.name ?? dishById[item]?.name ?? item
+export const itemDone = (item: string, cooked: Set<string>) => itemDishes(item).some((d) => cooked.has(d))
+
+/** Stage 1 is always open. A later stage opens once every item in the stage before it has been cooked. */
 export function stageOpen(n: number, cooked: Set<string>): boolean {
   if (n <= 1) return true
   const prev = stages.find((s) => s.n === n - 1)
-  return !!prev && stageOpen(n - 1, cooked) && prev.dishes.every((d) => cooked.has(d))
+  return !!prev && stageOpen(n - 1, cooked) && prev.dishes.every((d) => itemDone(d, cooked))
 }
 
 export function stageOf(dishId: string) {
-  return stages.find((s) => s.dishes.includes(dishId))!
+  return stages.find((s) => s.dishes.includes(itemOf(dishId)))!
 }
 
 export type DishStatus = 'cooked' | 'next' | 'open' | 'locked'
 
-/** The first uncooked dish, in path order, inside an open stage. */
+/** The first uncooked item, in path order, inside an open stage. A group gives its default variant. */
 export function upNext(cooked: Set<string>): Dish | null {
   for (const s of stages) {
     if (!stageOpen(s.n, cooked)) return null
-    const d = s.dishes.find((id) => !cooked.has(id))
-    if (d) return dishById[d]
+    const item = s.dishes.find((id) => !itemDone(id, cooked))
+    if (item) return dishById[itemDishes(item)[0]]
   }
   return null
 }
 
 export function dishStatus(dish: Dish, cooked: Set<string>): DishStatus {
   if (cooked.has(dish.id)) return 'cooked'
-  if (upNext(cooked)?.id === dish.id) return 'next'
+  const next = upNext(cooked)
+  if (next && itemOf(next.id) === itemOf(dish.id)) return 'next'
   return stageOpen(stageOf(dish.id).n, cooked) ? 'open' : 'locked'
 }
 
-/** Uncooked dishes in earlier stages: what stands between you and this dish. */
-export function blockers(dish: Dish, cooked: Set<string>): Dish[] {
+/** Uncooked items in earlier stages: what stands between you and this dish. */
+export function blockers(dish: Dish, cooked: Set<string>): { id: string; name: string }[] {
   const n = stageOf(dish.id).n
-  const out: Dish[] = []
-  for (const s of stages) if (s.n < n) s.dishes.filter((d) => !cooked.has(d)).forEach((d) => out.push(dishById[d]))
-  return out
+  return stages
+    .filter((s) => s.n < n)
+    .flatMap((s) => s.dishes.filter((d) => !itemDone(d, cooked)))
+    .map((id) => ({ id, name: itemName(id) }))
 }
 
 /** Up to 3 check questions: techniques new to you come first. Never a question on a technique the lesson didn't cover. */

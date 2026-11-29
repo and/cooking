@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { CreditChip, type GoCredit, type Nav } from '../App'
-import { dishById } from '../data/dishes'
+import { dishById, groupById } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
 import { resolve, techniquesFor } from '../engine'
+import { scaleAmount } from '../scale'
+import { useStored } from '../store'
 import { Gloss } from '../Gloss'
-import { blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
+import { itemDishes, itemDone, itemName, blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
 
 const PHASES = [
   { id: 'learn', label: 'Learn', hint: 'why + how' },
@@ -55,6 +57,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
             <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
           </p>
           <ServeWith dish={dish} cooked={cooked} nav={nav} />
+          <VariantPicker dish={dish} cooked={cooked} nav={nav} />
         </div>
         <button className="btn ghost" onClick={() => nav('path')}>← Path</button>
       </div>
@@ -92,6 +95,8 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
 }
 
 function Learn({ dish, knew, onNext, goCredit }: { dish: Dish; knew: Set<string>; onNext: () => void; goCredit: GoCredit }) {
+  // Remembered across lessons; starts at 1.
+  const [servings, setServings] = useStored<number>('servings', 1)
   const ids = techniquesFor(dish)
   const fresh = ids.filter((t) => !knew.has(t))
   const old = ids.filter((t) => knew.has(t))
@@ -114,8 +119,15 @@ function Learn({ dish, knew, onNext, goCredit }: { dish: Dish; knew: Set<string>
     <>
       <div className="lesson-layout">
         <aside className="card ingredients">
-          <h3>You’ll need <span className="kv">(for 2)</span></h3>
-          <ul>{dish.amounts.map((a) => <li key={a}><Gloss>{a}</Gloss></li>)}</ul>
+          <h3>You’ll need</h3>
+          <div className="servings" role="group" aria-label="Number of people">
+            <span>for</span>
+            <button className="step-btn" onClick={() => setServings(Math.max(1, servings - 1))} disabled={servings <= 1} aria-label="Fewer people">−</button>
+            <b aria-live="polite">{servings}</b>
+            <button className="step-btn" onClick={() => setServings(Math.min(12, servings + 1))} disabled={servings >= 12} aria-label="More people">+</button>
+            <span>{servings === 1 ? 'person' : 'people'}</span>
+          </div>
+          <ul>{dish.amounts.map((a) => <li key={a}><Gloss>{scaleAmount(a, servings)}</Gloss></li>)}</ul>
         </aside>
         <div>
           {fresh.length > 0 && (
@@ -325,13 +337,38 @@ export function ServeWith({ dish, cooked, nav }: { dish: Dish; cooked: Set<strin
     <p className="serve-with">
       <span>Serve with</span>
       {dish.serveWith.map((id) => {
-        const d = dishById[id]
+        // An entry can be a group ("rice"): open the variant you've cooked, or the default.
+        const variants = itemDishes(id)
+        const target = variants.find((v) => cooked.has(v)) ?? variants[0]
+        const done = itemDone(id, cooked)
         return (
-          <button key={id} className={`serve-chip ${cooked.has(id) ? 'cooked' : ''}`} onClick={() => nav('cook', id)} title={cooked.has(id) ? 'You have cooked this' : 'Not cooked yet: opens its lesson'}>
-            {cooked.has(id) ? '✓ ' : ''}{d.name}
+          <button key={id} className={`serve-chip ${done ? 'cooked' : ''}`} onClick={() => nav('cook', target)} title={done ? 'You have cooked this' : 'Not cooked yet: opens its lesson'}>
+            {done ? '✓ ' : ''}{itemName(id)}
           </button>
         )
       })}
     </p>
+  )
+}
+
+/** For dishes with variants (rice): switch between them. */
+function VariantPicker({ dish, cooked, nav }: { dish: Dish; cooked: Set<string>; nav: Nav }) {
+  const group = dish.group ? groupById[dish.group] : undefined
+  if (!group) return null
+  return (
+    <div className="variants">
+      <p className="kv" style={{ margin: '0 0 8px' }}><Gloss>{group.blurb}</Gloss></p>
+      <div className="variant-row" role="radiogroup" aria-label={`Choose ${group.name.toLowerCase()}`}>
+        {group.variants.map((v) => {
+          const d = dishById[v]
+          return (
+            <button key={v} role="radio" aria-checked={v === dish.id} className={`variant ${v === dish.id ? 'on' : ''}`} onClick={() => v !== dish.id && nav('cook', v)}>
+              <b>{d.name}</b>
+              <small>{d.region}{cooked.has(v) ? ' · ✓ cooked' : ''}</small>
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }

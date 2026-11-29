@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dishById, dishes, stages } from './data/dishes'
+import { dishById, dishes, groupById, stages } from './data/dishes'
 import { glossary } from './data/glossary'
 import { techniques } from './data/techniques'
 import { techniquesFor } from './engine'
@@ -52,7 +52,7 @@ describe('path', () => {
     expect(upNext(new Set())?.id).toBe('plainDal')
   })
   it('a stage opens when every dish in the previous stage is cooked', () => {
-    const c = new Set(['plainDal', 'basmatiRice', 'mattaRice', 'dalTadka'])
+    const c = new Set(['plainDal', 'mattaRice', 'dalTadka'])
     expect(stageOpen(3, c)).toBe(false)
     c.add('cabbageThoran')
     expect(stageOpen(3, c)).toBe(true)
@@ -61,12 +61,17 @@ describe('path', () => {
   it('status: cooked, next, open, locked', () => {
     const c = cookedSet([log('plainDal')])
     expect(dishStatus(dishById.plainDal, c)).toBe('cooked')
-    expect(dishStatus(dishById.basmatiRice, c)).toBe('next')
-    expect(dishStatus(dishById.mattaRice, c)).toBe('open')
+    expect(dishStatus(dishById.whiteRice, c)).toBe('next')
+    expect(dishStatus(dishById.mattaRice, c)).toBe('next')
     expect(dishStatus(dishById.dalTadka, c)).toBe('locked')
   })
   it('nothing is up next once every dish is cooked', () => {
-    expect(upNext(new Set(stages.flatMap((s) => s.dishes)))).toBeNull()
+    expect(upNext(new Set(dishes.map((d) => d.id)))).toBeNull()
+  })
+  it('rice is one item: cooking any variant counts', () => {
+    expect(stageOpen(2, new Set(['plainDal']))).toBe(false)
+    expect(stageOpen(2, new Set(['plainDal', 'basmatiRice']))).toBe(true)
+    expect(upNext(new Set(['plainDal']))?.id).toBe('whiteRice')
   })
 })
 
@@ -90,11 +95,12 @@ describe('meals', () => {
   it('every dish says what to serve it with, and those dishes exist', () => {
     for (const d of dishes) {
       expect(d.serveWith?.length, d.id).toBeGreaterThan(0)
-      for (const id of d.serveWith ?? []) expect(dishById[id], `${d.id} -> ${id}`).toBeTruthy()
+      for (const id of d.serveWith ?? []) expect(dishById[id] ?? groupById[id], `${d.id} -> ${id}`).toBeTruthy()
     }
   })
-  it('stage 1 gives a full meal: dal plus rice', () => {
-    expect(stages[0].dishes).toEqual(expect.arrayContaining(['plainDal', 'basmatiRice', 'mattaRice']))
+  it('stage 1 gives a full meal: dal plus rice (white, matta or basmati)', () => {
+    expect(stages[0].dishes).toEqual(['plainDal', 'rice'])
+    expect(groupById.rice.variants).toEqual(['whiteRice', 'mattaRice', 'basmatiRice'])
   })
   it('matta rice swaps absorption for boil-and-drain', () => {
     expect(techniquesFor(dishById.mattaRice)).toContain('boilDrain')

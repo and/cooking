@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { creditById } from './data/credits'
-import { dishById, dishes, stages } from './data/dishes'
+import { dishById, dishes, groupById, stages } from './data/dishes'
 import { patternById, patterns } from './data/patterns'
 import { techniqueById, techniques } from './data/techniques'
 import { fridgeMatch, progress, resolve, techniquesFor, usedBy } from './engine'
@@ -26,8 +26,12 @@ describe('data integrity', () => {
     const refs = [...techniques, ...patterns].flatMap((x) => x.credits ?? [])
     for (const r of refs) expect(creditById[r], r).toBeTruthy()
   })
-  it('every stage dish exists', () => {
-    for (const s of stages) for (const id of s.dishes) expect(dishById[id], id).toBeTruthy()
+  it('every stage item is a dish or a group of real dishes', () => {
+    for (const s of stages) for (const id of s.dishes) {
+      const g = groupById[id]
+      if (g) for (const v of g.variants) expect(dishById[v]?.group, v).toBe(id)
+      else expect(dishById[id], id).toBeTruthy()
+    }
   })
 })
 

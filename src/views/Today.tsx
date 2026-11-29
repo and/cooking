@@ -1,10 +1,10 @@
 import type { Nav } from '../App'
-import { dishById, dishes, stages } from '../data/dishes'
+import { dishById, dishes, groupById, stages } from '../data/dishes'
 import { techniques } from '../data/techniques'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
 import { ServeWith } from './Lesson'
-import { cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
+import { itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
 
 export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav }) {
   const next = upNext(cooked)
@@ -28,7 +28,8 @@ export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; coo
         {next ? (
           <div className="card next-card">
             <span className="mono kicker">UP NEXT · STAGE {stageOf(next.id).n}: {stageOf(next.id).title.toUpperCase()}</span>
-            <h3>{next.name}</h3>
+            <h3>{itemName(itemOf(next.id))}</h3>
+            {next.group && <p className="kv" style={{ margin: 0 }}>Choose your rice in the lesson: {groupById[next.group].variants.map((v) => dishById[v].name).join(', ')}.</p>}
             <p><Gloss>{stageOf(next.id).idea}</Gloss></p>
             <NewTechniques dishId={next.id} learned={learned} />
             <ServeWith dish={next} cooked={cooked} nav={nav} />

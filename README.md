@@ -1,6 +1,6 @@
 # Cooking for Techies
 
-Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, made concrete as **dishes**. Vegetarian + egg. Tofu instead of paneer.
+Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, specialised into **dishes**. Vegetarian + egg. Tofu instead of paneer.
 
 **App:** https://and.github.io/cooking/
 
@@ -16,15 +16,15 @@ It works offline after the first visit. Your progress is stored on your device o
 | Code idea | Cooking idea | Example |
 |---|---|---|
 | function | **Technique**: learn once, reuse everywhere | Kerala tempering, onion bhuna |
-| class | **Pattern**: a pipeline of techniques with open slots | Thoran = tempering → *vegetable* → salt late → coconut → dry finish |
-| instance | **Dish**: a pattern with its slots filled and some steps overridden | Cabbage thoran = `new Thoran({ veg: 'cabbage' })` |
-| a run (method call) | **Cook log**: each time you cook, you call `dish.cook()`; the log is that run's result: a score and one thing to fix | Tuesday's `cabbageThoran.cook()`: "too watery, salt later" |
+| abstract class | **Pattern**: a pipeline of techniques with open slots | Thoran = tempering → *vegetable* → salt late → coconut → dry finish |
+| subclass | **Dish**: a pattern with its slots filled and some steps swapped or overridden | `class CabbageThoran extends Thoran` |
+| instance | **Cook log**: one real time you cooked it, with its own score and one thing to fix | Tuesday's `new CabbageThoran()`: "too watery, salt later" |
 
 Dishes are built by **composition, not deep inheritance**. Egg roast is a masala-curry pattern with Kerala tempering swapped in, so it belongs to two families at once. One technique learned (onion bhuna) unlocks both Kerala egg roast and North Indian curries.
 
 ## The path
 
-1. Foundations: heat, salt timing, prep, pressure cooker, rice. First full meal: dal + rice (basmati, Kerala matta)
+1. Foundations: heat, salt timing, prep, pressure cooker, rice. First full meal: dal + rice (pick everyday white Sona Masoori, Kerala matta or basmati)
 2. Tempering: dal tadka, cabbage thoran
 3. Kerala dry: thoran variants, mezhukkupuratti
 4. The bridge: egg roast (teaches the masala base)
@@ -42,7 +42,7 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
 - **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
-- **Lessons for all 18 dishes**: ingredients for 2, the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
+- **Lessons for all 19 dishes**: ingredients scaled to however many people you cook for (default 1), the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
 - **Real progress**: a technique counts as learned only once you've cooked a dish that uses it (or you tick "I already know this" on the skill map).
 - **Skill map**: see how techniques feed patterns and dishes.
 - **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.

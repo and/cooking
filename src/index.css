@@ -360,6 +360,22 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
   .fix-table th:nth-child(3), .fix-table td:nth-child(3) { display: none; }
 }
 
+/* Servings stepper */
+.servings { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; color: var(--ink-2); }
+.servings b { font-family: var(--display); font-weight: 400; font-size: 1.4rem; color: var(--ink); min-width: 1.4ch; text-align: center; font-variant-numeric: tabular-nums; }
+.step-btn { width: 32px; height: 32px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--coconut); font-size: 1.1rem; font-weight: 700; line-height: 1; padding: 0; }
+.step-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.step-btn:not(:disabled):hover { background: var(--turmeric-soft); }
+
+/* Variant picker (rice) */
+.variants { margin: 6px 0 16px; }
+.variant-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.variant { text-align: left; display: grid; gap: 2px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--coconut); padding: 8px 14px; min-width: 150px; }
+.variant b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; }
+.variant small { color: var(--ink-2); font-size: 0.8rem; }
+.variant.on { background: var(--turmeric); box-shadow: 2px 2px 0 var(--ink); }
+.variant.on small { color: var(--ink); }
+
 /* Serve with */
 .serve-with { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 14px; font-size: 0.92rem; }
 .serve-with > span { color: var(--ink-2); font-weight: 700; }

@@ -5,6 +5,7 @@ import { dishById, dishes, stages } from '../data/dishes'
 import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
 import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
+import { itemDishes } from '../progress'
 
 const ROW = 36
 const TOP = 46
@@ -17,7 +18,7 @@ const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North Ind
 export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Set<string>; known: string[]; toggle: (id: string) => void; goCredit: GoCredit; nav: Nav }) {
   const [sel, setSel] = useState<Sel>({ kind: 't', id: 'bhuna' })
 
-  const orderedDishes = useMemo(() => stages.flatMap((s) => s.dishes).map((id) => dishById[id]), [])
+  const orderedDishes = useMemo(() => stages.flatMap((s) => s.dishes).flatMap(itemDishes).map((id) => dishById[id]), [])
   const pos = useMemo(() => {
     const m: Record<string, { x: number; y: number; w: number }> = {}
     techniques.forEach((t, i) => (m['t:' + t.id] = { ...COL.t, y: TOP + i * ROW }))
@@ -90,7 +91,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
           <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and dishes">
             <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
             <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
-            <text className="col-label" x={COL.d.x} y={26}>Dishes · instances</text>
+            <text className="col-label" x={COL.d.x} y={26}>Dishes · subclasses</text>
             {edges.map((e, i) => {
               const isHot = hot.has(e.from) && hot.has(e.to) && (e.from === `${sel?.kind}:${sel?.id}` || e.to === `${sel?.kind}:${sel?.id}` || sel?.kind === 'd')
               return <path key={i} d={curve(e.from, e.to)} className={`edge ${isHot ? 'hot' : sel ? 'dim' : ''}`} />
