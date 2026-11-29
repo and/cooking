@@ -46,3 +46,12 @@ describe('scaling amounts', () => {
       for (const a of d.amounts) expect(/^(About |Makes )?[\d½¼¾⅓⅔]/.test(a) ? a.includes('{') : true, `${d.id}: ${a}`).toBe(true)
   })
 })
+
+import { formatMinutes } from './time'
+describe('time labels', () => {
+  it('formats minutes', () => {
+    expect(formatMinutes(25)).toBe('25 min')
+    expect(formatMinutes(60)).toBe('1 h')
+    expect(formatMinutes(70)).toBe('1 h 10 min')
+  })
+})

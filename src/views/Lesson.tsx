@@ -8,6 +8,7 @@ import { resolve, techniquesFor } from '../engine'
 import { scaleAmount } from '../scale'
 import { useStored } from '../store'
 import { Gloss } from '../Gloss'
+import { formatMinutes, longTime, shortTime } from '../time'
 import { itemDishes, itemDone, itemName, blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
 
 const PHASES = [
@@ -55,6 +56,10 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
           <p>
             <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
             <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
+          </p>
+          <p className="dish-time">
+            <span>{longTime(dish)}</span>
+            {dish.time.ahead && <span className="ahead">Plan ahead: {dish.time.ahead}</span>}
           </p>
           <ServeWith dish={dish} cooked={cooked} nav={nav} />
           <VariantPicker dish={dish} cooked={cooked} nav={nav} />
@@ -364,7 +369,8 @@ function VariantPicker({ dish, cooked, nav }: { dish: Dish; cooked: Set<string>;
           return (
             <button key={v} role="radio" aria-checked={v === dish.id} className={`variant ${v === dish.id ? 'on' : ''}`} onClick={() => v !== dish.id && nav('cook', v)}>
               <b>{d.name}</b>
-              <small>{d.region}{cooked.has(v) ? ' · ✓ cooked' : ''}</small>
+              <span className="variant-time">{shortTime(d)}</span>
+              <small>{d.time.active < d.time.total ? `${formatMinutes(d.time.active)} hands-on · ` : ''}{d.region}{cooked.has(v) ? ' · ✓ cooked' : ''}</small>
             </button>
           )
         })}

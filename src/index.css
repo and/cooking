@@ -375,6 +375,11 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 .variant small { color: var(--ink-2); font-size: 0.8rem; }
 .variant.on { background: var(--turmeric); box-shadow: 2px 2px 0 var(--ink); }
 .variant.on small { color: var(--ink); }
+.variant-time { font-weight: 700; font-size: 0.95rem; }
+.dish-time { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; font-size: 0.95rem; }
+.dish-time > span:first-child { font-weight: 700; }
+.dish-time > span:first-child::before { content: '⏱ '; }
+.dish-time .ahead { color: var(--chilli); font-weight: 700; }
 
 /* Serve with */
 .serve-with { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 14px; font-size: 0.92rem; }

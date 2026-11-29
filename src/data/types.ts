@@ -62,6 +62,8 @@ export interface Dish {
   /** Quantities for 2 servings. */
   amounts: string[]
   timers: { label: string; min: number }[]
+  /** Minutes on the day: total from start to plate, and hands-on. `ahead` = waiting done the day before (soak, ferment). */
+  time: { total: number; active: number; ahead?: string }
   /** Variants of one thing (e.g. rice) share a group and show as one card on the path. */
   group?: string
   /** Dishes to eat it with, to make a meal. */

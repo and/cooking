@@ -3,6 +3,7 @@ import { dishById, groupById, stages } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
+import { shortTime } from '../time'
 import { blockers, dishStatus, itemDishes, itemDone, stageOpen, type CookLog } from '../progress'
 
 const LABEL = { cooked: 'cooked', next: 'up next', open: 'open', locked: 'locked' }
@@ -44,9 +45,9 @@ export function PathView({ logs, cooked, learned, nav }: { logs: CookLog[]; cook
                       <span className="status mono">{LABEL[st]}{times > 0 ? ` ×${times}` : ''}</span>
                       <b>{group ? group.name : d.name}</b>
                       {group ? (
-                        <small>Choose: {variants.map((v) => dishById[v].name.replace(/ rice$/i, '')).join(' · ')}</small>
+                        <small>Choose: {variants.map((v) => `${dishById[v].name.replace(/ rice$/i, '')} (${shortTime(dishById[v])})`).join(' · ')}</small>
                       ) : (
-                        <small><i>{patternById[d.pattern].name}</i> · {d.region}</small>
+                        <small><i>{patternById[d.pattern].name}</i> · {d.region} · {shortTime(d)}</small>
                       )}
                       <small>{pr.missing.length ? `${pr.missing.length} new technique${pr.missing.length === 1 ? '' : 's'}` : 'all techniques known'}</small>
                       {block.length > 0 && <small className="blocked">first cook: {block.slice(0, 2).map((b) => b.name).join(', ')}{block.length > 2 ? '…' : ''}</small>}

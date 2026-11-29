@@ -14,6 +14,12 @@ describe('content completeness', () => {
       expect(d.timers.length, d.id).toBeGreaterThan(0)
     }
   })
+  it('every dish has a sensible time', () => {
+    for (const d of dishes) {
+      expect(d.time.total, d.id).toBeGreaterThan(0)
+      expect(d.time.active, d.id).toBeLessThanOrEqual(d.time.total)
+    }
+  })
   it('every technique has a valid question', () => {
     for (const t of techniques) {
       expect(t.questions.length, t.id).toBeGreaterThan(0)

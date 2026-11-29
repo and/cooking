@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Nav } from '../App'
+import { shortTime } from '../time'
 import { fridgeItems, fridgeMatch, STAPLES } from '../engine'
 
 export function FridgeView({ nav }: { nav: Nav }) {
@@ -24,7 +25,7 @@ export function FridgeView({ nav }: { nav: Nav }) {
       <div className="results">
         <div className="card">
           <h3>Cook now</h3>
-          {r.ready.length ? <ul>{r.ready.map((d) => <li key={d.id}><button className="link" onClick={() => nav('cook', d.id)}>{d.name} →</button><small>{d.region}</small></li>)}</ul> : <p className="empty">Nothing complete yet.</p>}
+          {r.ready.length ? <ul>{r.ready.map((d) => <li key={d.id}><button className="link" onClick={() => nav('cook', d.id)}>{d.name} →</button><small>{d.region} · {shortTime(d)}</small></li>)}</ul> : <p className="empty">Nothing complete yet.</p>}
         </div>
         <div className="card">
           <h3>One item away</h3>
