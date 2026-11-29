@@ -1,8 +1,8 @@
 // The model, in engineering terms:
 //   Technique  = a reusable function. Learn it once, use it everywhere.
 //   Pattern    = a class: a pipeline of techniques with open slots.
-//   Dish       = a configured pattern: slots filled, some steps overridden.
-//   CookLog    = an instance: one real attempt, with a score and a note.
+//   Dish       = an instance of a pattern: slots filled, some steps overridden.
+//   CookLog    = one run of dish.cook(): a real attempt, with a score and a note.
 // Patterns are built by composition (a pipeline of techniques), not by deep
 // inheritance, because real dishes belong to several families at once.
 

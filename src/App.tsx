@@ -105,8 +105,8 @@ export default function App() {
         <div className="stamp" aria-hidden="true">
           <span>technique</span><b>function</b>
           <span>pattern</span><b>class</b>
-          <span>dish</span><b>config</b>
-          <span>cook log</span><i>instance</i>
+          <span>dish</span><b>instance</b>
+          <span>cook log</span><i>a run of .cook()</i>
         </div>
       </header>
 

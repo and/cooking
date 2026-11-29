@@ -1,6 +1,6 @@
 # Cooking for Techies
 
-Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, configured into **dishes**. Vegetarian + egg. Tofu instead of paneer.
+Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, made concrete as **dishes**. Vegetarian + egg. Tofu instead of paneer.
 
 **App:** https://and.github.io/cooking/
 
@@ -17,8 +17,8 @@ It works offline after the first visit. Your progress is stored on your device o
 |---|---|---|
 | function | **Technique**: learn once, reuse everywhere | Kerala tempering, onion bhuna |
 | class | **Pattern**: a pipeline of techniques with open slots | Thoran = tempering → *vegetable* → salt late → coconut → dry finish |
-| config | **Dish**: a pattern with its slots filled and some steps overridden | Cabbage thoran, beans thoran |
-| instance | **Cook log**: one real attempt, scored, with one thing to fix next time | Tuesday's thoran: "too watery, salt later" |
+| instance | **Dish**: a pattern with its slots filled and some steps overridden | Cabbage thoran = `new Thoran({ veg: 'cabbage' })` |
+| a run (method call) | **Cook log**: each time you cook, you call `dish.cook()`; the log is that run's result: a score and one thing to fix | Tuesday's `cabbageThoran.cook()`: "too watery, salt later" |
 
 Dishes are built by **composition, not deep inheritance**. Egg roast is a masala-curry pattern with Kerala tempering swapped in, so it belongs to two families at once. One technique learned (onion bhuna) unlocks both Kerala egg roast and North Indian curries.
 

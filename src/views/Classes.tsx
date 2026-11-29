@@ -109,7 +109,7 @@ function CodeView({ dish }: { dish: Dish }) {
   for (const [k, v] of Object.entries(dish.overrides ?? {})) lines.push(<>  {C('override')}{'\n'}  {k}: {S(v)},</>)
   lines.push(<>{'})'}</>)
   lines.push(<> </>)
-  lines.push(<>{C('an instance = one real cook')}</>)
+  lines.push(<>{C('each time you cook = one run of .cook(), saved as a cook log')}</>)
   lines.push(<>{dish.id}.cook({'{'} servings: <span className="n">2</span>, score: {'{'} taste: <span className="n">4</span> {'}'}, fixNext: {S('…')} {'}'})</>)
   return <pre className="code">{lines.map((l, i) => <div key={i}>{l}</div>)}</pre>
 }

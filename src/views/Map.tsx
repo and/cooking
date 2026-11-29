@@ -90,7 +90,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
           <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and dishes">
             <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
             <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
-            <text className="col-label" x={COL.d.x} y={26}>Dishes · configs</text>
+            <text className="col-label" x={COL.d.x} y={26}>Dishes · instances</text>
             {edges.map((e, i) => {
               const isHot = hot.has(e.from) && hot.has(e.to) && (e.from === `${sel?.kind}:${sel?.id}` || e.to === `${sel?.kind}:${sel?.id}` || sel?.kind === 'd')
               return <path key={i} d={curve(e.from, e.to)} className={`edge ${isHot ? 'hot' : sel ? 'dim' : ''}`} />
