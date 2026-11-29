@@ -26,6 +26,8 @@
 
 body {
   margin: 0;
+  /* No automatic scroll jumps when the page content changes. */
+  overflow-anchor: none;
   min-height: 100vh;
   background-color: var(--paper);
   /* Engineer's notebook: faint graph paper */

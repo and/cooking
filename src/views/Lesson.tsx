@@ -367,7 +367,7 @@ function VariantPicker({ dish, cooked, nav }: { dish: Dish; cooked: Set<string>;
         {group.variants.map((v) => {
           const d = dishById[v]
           return (
-            <button key={v} role="radio" aria-checked={v === dish.id} className={`variant ${v === dish.id ? 'on' : ''}`} onClick={() => v !== dish.id && nav('cook', v)}>
+            <button key={v} role="radio" aria-checked={v === dish.id} className={`variant ${v === dish.id ? 'on' : ''}`} onClick={() => v !== dish.id && nav('cook', v, { keepScroll: true })}>
               <b>{d.name}</b>
               <span className="variant-time">{shortTime(d)}</span>
               <small>{d.time.active < d.time.total ? `${formatMinutes(d.time.active)} hands-on · ` : ''}{d.region}{cooked.has(v) ? ' · ✓ cooked' : ''}</small>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { creditById } from './data/credits'
 import { dishById } from './data/dishes'
 import { cookedSet, learnedSet, migrateOldLogs, type CookLog } from './progress'
@@ -26,7 +26,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'] | 'cook'
 
 export type GoCredit = (id: string) => void
-export type Nav = (tab: string, arg?: string) => void
+/** keepScroll: stay where you are (e.g. switching rice type), instead of jumping to the top. */
+export type Nav = (tab: string, arg?: string, opts?: { keepScroll?: boolean }) => void
 
 /** Small inline link to the person or tradition an idea comes from. */
 export function CreditChip({ ids, go }: { ids?: string[]; go: GoCredit }) {
@@ -61,12 +62,20 @@ export default function App() {
   const learned = useMemo(() => learnedSet(logs, known), [logs, known])
   const toggleKnown = (id: string) => setKnown(known.includes(id) ? known.filter((x) => x !== id) : [...known, id])
 
-  const nav: Nav = useCallback((tab, arg) => {
+  // Where to scroll after the next page renders: a saved position, or the top.
+  const scrollAfter = useRef<number | null>(null)
+  const nav: Nav = useCallback((tab, arg, opts) => {
     const hash = arg ? `${tab}:${arg}` : tab
     history.pushState(null, '', `#${hash}`)
+    scrollAfter.current = opts?.keepScroll ? window.scrollY : 0
     setRoute(readHash())
-    window.scrollTo({ top: 0 })
   }, [])
+  // Runs after React has rendered the new page, before the browser paints it.
+  useLayoutEffect(() => {
+    if (scrollAfter.current === null) return
+    window.scrollTo({ top: scrollAfter.current })
+    scrollAfter.current = null
+  }, [route])
 
   const goCredit = useCallback((id: string) => {
     nav('credits', id)
