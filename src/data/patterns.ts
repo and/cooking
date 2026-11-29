@@ -5,6 +5,42 @@ const slot = (slot: string, label: string) => ({ slot, label })
 
 export const patterns: Pattern[] = [
   {
+    id: 'rice',
+    name: 'Rice',
+    summary: 'Rinse, soak, then cook. Basmati by absorption; matta rice swaps in boil-and-drain.',
+    pipeline: [slot('grain', 'rice'), t('rinseSoak'), t('absorption')],
+    rules: ['Measure the water for absorption', 'Don’t stir'],
+    slots: { grain: ['grain'] },
+    credits: ['kerala', 'north'],
+  },
+  {
+    id: 'flatbread',
+    name: 'Flatbread',
+    summary: 'Dough, rest, roll, cook on a hot tawa.',
+    pipeline: [slot('flour', 'flour'), t('dough'), t('rolling'), t('tawa')],
+    rules: ['Rest the dough', 'Even thickness'],
+    slots: { flour: ['flour'] },
+    credits: ['north'],
+  },
+  {
+    id: 'fermentedPancake',
+    name: 'Fermented pancake',
+    summary: 'Rice batter fermented overnight, cooked in a curved pan.',
+    pipeline: [slot('batter', 'batter'), t('ferment'), t('appam')],
+    rules: ['Plan ahead: it ferments overnight', 'Salt goes in just before cooking'],
+    slots: { batter: ['batter'] },
+    credits: ['kerala'],
+  },
+  {
+    id: 'steamed',
+    name: 'Steamed rice cake',
+    summary: 'Damp rice flour layered with coconut and steamed.',
+    pipeline: [slot('flour', 'flour'), t('puttuFlour'), t('steamPuttu')],
+    rules: ['Damp, not doughy', 'Don’t pack the layers'],
+    slots: { flour: ['flour'] },
+    credits: ['kerala'],
+  },
+  {
     id: 'dal',
     name: 'Plain Dal',
     summary: 'Lentils, water, turmeric, salt. The first thing to cook.',

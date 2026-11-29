@@ -52,7 +52,7 @@ describe('path', () => {
     expect(upNext(new Set())?.id).toBe('plainDal')
   })
   it('a stage opens when every dish in the previous stage is cooked', () => {
-    const c = new Set(['plainDal', 'dalTadka'])
+    const c = new Set(['plainDal', 'basmatiRice', 'mattaRice', 'dalTadka'])
     expect(stageOpen(3, c)).toBe(false)
     c.add('cabbageThoran')
     expect(stageOpen(3, c)).toBe(true)
@@ -61,9 +61,9 @@ describe('path', () => {
   it('status: cooked, next, open, locked', () => {
     const c = cookedSet([log('plainDal')])
     expect(dishStatus(dishById.plainDal, c)).toBe('cooked')
-    expect(dishStatus(dishById.dalTadka, c)).toBe('next')
-    expect(dishStatus(dishById.cabbageThoran, c)).toBe('open')
-    expect(dishStatus(dishById.eggRoast, c)).toBe('locked')
+    expect(dishStatus(dishById.basmatiRice, c)).toBe('next')
+    expect(dishStatus(dishById.mattaRice, c)).toBe('open')
+    expect(dishStatus(dishById.dalTadka, c)).toBe('locked')
   })
   it('nothing is up next once every dish is cooked', () => {
     expect(upNext(new Set(stages.flatMap((s) => s.dishes)))).toBeNull()
@@ -83,6 +83,22 @@ describe('lessons', () => {
   it('only asks about techniques in the dish', () => {
     const ids = techniquesFor(dishById.eggRoast)
     for (const q of lessonQuestions(dishById.eggRoast, new Set())) expect(ids).toContain(q.technique)
+  })
+})
+
+describe('meals', () => {
+  it('every dish says what to serve it with, and those dishes exist', () => {
+    for (const d of dishes) {
+      expect(d.serveWith?.length, d.id).toBeGreaterThan(0)
+      for (const id of d.serveWith ?? []) expect(dishById[id], `${d.id} -> ${id}`).toBeTruthy()
+    }
+  })
+  it('stage 1 gives a full meal: dal plus rice', () => {
+    expect(stages[0].dishes).toEqual(expect.arrayContaining(['plainDal', 'basmatiRice', 'mattaRice']))
+  })
+  it('matta rice swaps absorption for boil-and-drain', () => {
+    expect(techniquesFor(dishById.mattaRice)).toContain('boilDrain')
+    expect(techniquesFor(dishById.mattaRice)).not.toContain('absorption')
   })
 })
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CreditChip, type GoCredit, type Nav } from '../App'
+import { dishById } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
@@ -53,6 +54,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
             <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
             <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
           </p>
+          <ServeWith dish={dish} cooked={cooked} nav={nav} />
         </div>
         <button className="btn ghost" onClick={() => nav('path')}>← Path</button>
       </div>
@@ -313,5 +315,23 @@ function LogForm({ dish, logs, knew, nav, goCredit, onSave }: { dish: Dish; logs
         </div>
       )}
     </div>
+  )
+}
+
+/** Turn a dish into a meal: what to eat it with. */
+export function ServeWith({ dish, cooked, nav }: { dish: Dish; cooked: Set<string>; nav: Nav }) {
+  if (!dish.serveWith?.length) return null
+  return (
+    <p className="serve-with">
+      <span>Serve with</span>
+      {dish.serveWith.map((id) => {
+        const d = dishById[id]
+        return (
+          <button key={id} className={`serve-chip ${cooked.has(id) ? 'cooked' : ''}`} onClick={() => nav('cook', id)} title={cooked.has(id) ? 'You have cooked this' : 'Not cooked yet: opens its lesson'}>
+            {cooked.has(id) ? '✓ ' : ''}{d.name}
+          </button>
+        )
+      })}
+    </p>
   )
 }

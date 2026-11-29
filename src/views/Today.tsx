@@ -3,6 +3,7 @@ import { dishById, dishes, stages } from '../data/dishes'
 import { techniques } from '../data/techniques'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
+import { ServeWith } from './Lesson'
 import { cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
 
 export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav }) {
@@ -30,6 +31,7 @@ export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; coo
             <h3>{next.name}</h3>
             <p><Gloss>{stageOf(next.id).idea}</Gloss></p>
             <NewTechniques dishId={next.id} learned={learned} />
+            <ServeWith dish={next} cooked={cooked} nav={nav} />
             <button className="btn primary big" onClick={() => nav('cook', next.id)}>Start lesson →</button>
           </div>
         ) : (

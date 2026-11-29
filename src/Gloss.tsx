@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { glossary } from './data/glossary'
 
 const lookup = new Map<string, string>()
@@ -10,21 +11,39 @@ const RE = new RegExp(`\\b(${words.map(escape).join('|')})\\b`, 'gi')
 
 /** A jargon word with a dotted underline. Tap or focus it to see the plain meaning. */
 export function Term({ word, meaning }: { word: string; meaning: string }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLSpanElement>(null)
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
+  const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    if (!pos) return
+    const close = (e: Event) => { if (e.target !== ref.current) setPos(null) }
     document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [open])
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [pos])
+  const toggle = () => {
+    if (pos) return setPos(null)
+    const r = ref.current!.getBoundingClientRect()
+    const width = Math.min(280, window.innerWidth - 24)
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12))
+    // Flip above the word when there isn't room below.
+    setPos(r.bottom + 160 > window.innerHeight ? { left, bottom: window.innerHeight - r.top + 6 } : { left, top: r.bottom + 6 })
+  }
   return (
-    <span className="term-wrap" ref={ref}>
-      <button type="button" className="term" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>
+    <>
+      <button type="button" ref={ref} className="term" aria-expanded={!!pos} onClick={(e) => { e.stopPropagation(); toggle() }}>
         {word}
       </button>
-      {open && <span className="term-pop" role="tooltip"><b>{word}</b>: {meaning}</span>}
-    </span>
+      {/* Rendered at the top of the page so no card or panel can cover it. */}
+      {pos && createPortal(
+        <span className="term-pop" role="tooltip" style={pos}><b>{word}</b>: {meaning}</span>,
+        document.body,
+      )}
+    </>
   )
 }
 

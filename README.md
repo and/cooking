@@ -24,21 +24,25 @@ Dishes are built by **composition, not deep inheritance**. Egg roast is a masala
 
 ## The path
 
-1. Foundations: heat, salt timing, mise en place, pressure cooker
+1. Foundations: heat, salt timing, prep, pressure cooker, rice. First full meal: dal + rice (basmati, Kerala matta)
 2. Tempering: dal tadka, cabbage thoran
 3. Kerala dry: thoran variants, mezhukkupuratti
 4. The bridge: egg roast (teaches the masala base)
 5. Kerala curries: moru curry
-6. North masala: tofu matar, bhurji, aloo gobi, rajma
-7. Finishing and fixing
+6. Chapati: dough, rolling, tawa
+7. North masala: tofu matar, bhurji, aloo gobi, rajma
+8. Kerala breakfasts: appam, puttu
+9. Finishing and fixing
+
+Every dish says what to **serve it with**, so you cook meals, not just dishes.
 
 Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on something it has not taught yet.
 
 ## What's in the app
 
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
-- **Path**: 7 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
-- **Lessons for all 13 dishes**: ingredients for 2, the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
+- **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
+- **Lessons for all 18 dishes**: ingredients for 2, the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
 - **Real progress**: a technique counts as learned only once you've cooked a dish that uses it (or you tick "I already know this" on the skill map).
 - **Skill map**: see how techniques feed patterns and dishes.
 - **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.

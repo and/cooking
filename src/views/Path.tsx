@@ -14,7 +14,7 @@ export function PathView({ logs, cooked, learned, nav }: { logs: CookLog[]; cook
         <div>
           <h2>The path, beginner to confident.</h2>
           <p>
-            Seven stages. A stage opens once you have cooked every dish in the stage before it. You can still open a locked
+            {stages.length} stages. A stage opens once you have cooked every dish in the stage before it. You can still open a locked
             lesson to read ahead.
           </p>
         </div>

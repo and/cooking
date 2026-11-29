@@ -21,7 +21,7 @@ export interface Technique {
   name: string
   /** The traditional or technical term, shown under the plain name. */
   aka?: string
-  family: 'foundation' | 'tempering' | 'base' | 'finish' | 'prep'
+  family: 'foundation' | 'tempering' | 'base' | 'finish' | 'prep' | 'staple'
   why: string
   steps: string[]
   doneWhen: string
@@ -62,6 +62,8 @@ export interface Dish {
   /** Quantities for 2 servings. */
   amounts: string[]
   timers: { label: string; min: number }[]
+  /** Dishes to eat it with, to make a meal. */
+  serveWith?: string[]
   draft: boolean
 }
 
