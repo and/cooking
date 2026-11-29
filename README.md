@@ -28,7 +28,7 @@ Dishes are built by **composition, not deep inheritance**. Egg roast is a masala
 2. Tempering: dal tadka, cabbage thoran
 3. Kerala dry: thoran variants, mezhukkupuratti
 4. The bridge: egg roast (teaches the masala base)
-5. Kerala wet: moru curry
+5. Kerala curries: moru curry
 6. North masala: tofu matar, bhurji, aloo gobi, rajma
 7. Finishing and fixing
 

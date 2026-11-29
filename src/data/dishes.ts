@@ -112,7 +112,7 @@ export const stages: Stage[] = [
   { n: 2, title: 'Tempering', idea: 'Two tadkas, two first wins.', dishes: ['dalTadka', 'cabbageThoran'] },
   { n: 3, title: 'Kerala dry', idea: 'A dish is a template: swap the vegetable, keep the method.', dishes: ['beansThoran', 'beetrootThoran', 'beansMezhukku'] },
   { n: 4, title: 'The bridge', idea: 'Egg roast teaches onion browning, the same base North curries need.', dishes: ['eggRoast'] },
-  { n: 5, title: 'Kerala wet', idea: 'Gentle heat: curd that doesn’t split.', dishes: ['moruCurry'] },
+  { n: 5, title: 'Kerala curries', idea: 'Gentle heat: curd that doesn’t split.', dishes: ['moruCurry'] },
   { n: 6, title: 'North masala', idea: 'Reuse the base you already own.', dishes: ['tofuMatar', 'eggBhurji', 'tofuBhurji', 'alooGobi', 'rajma'] },
   { n: 7, title: 'Finishing and fixing', idea: 'Taste, diagnose, adjust. Use the Fix it guide, then write your own dishes.', dishes: [] },
 ]
