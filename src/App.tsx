@@ -103,7 +103,10 @@ export default function App() {
           </p>
         </div>
         <div className="stamp" aria-hidden="true">
-          {'technique = '}<b>function</b>{'\npattern   = '}<b>class</b>{'\ndish      = '}<b>config</b>{'\ncook log  = '}<i>instance</i>
+          <span>technique</span><b>function</b>
+          <span>pattern</span><b>class</b>
+          <span>dish</span><b>config</b>
+          <span>cook log</span><i>instance</i>
         </div>
       </header>
 

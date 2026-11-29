@@ -14,7 +14,7 @@
   --coconut: #fffaf0;
   --display: 'Young Serif', Georgia, serif;
   --body: 'Atkinson Hyperlegible', 'Trebuchet MS', sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --code: ui-monospace, 'SF Mono', Menlo, monospace;
   --radius: 10px;
   color: var(--ink);
   font-family: var(--body);
@@ -38,7 +38,8 @@ body {
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: var(--leaf); }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; margin: 0; }
-code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { font-family: var(--code); font-size: 0.86em; }
+.mono { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
 
 .shell { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
@@ -56,7 +57,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .masthead h1 em { font-style: normal; color: var(--chilli); }
 .masthead p { margin: 6px 0 0; color: var(--ink-2); max-width: 46ch; }
 .stamp {
-  font-family: var(--mono);
+  font-family: var(--body); font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   border: 1.5px solid var(--ink);
   padding: 8px 12px;
@@ -64,8 +65,9 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   background: var(--coconut);
   transform: rotate(-1.5deg);
   box-shadow: 3px 3px 0 var(--ink);
-  white-space: pre;
+  display: grid; grid-template-columns: auto auto; gap: 2px 14px;
 }
+.stamp span { color: var(--ink-2); }
 .stamp b { color: var(--leaf); font-weight: 600; }
 .stamp i { color: var(--chilli); font-style: normal; }
 
@@ -83,7 +85,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   padding: 8px 14px; border-radius: 999px;
   white-space: nowrap; font-weight: 700; color: var(--ink-2);
 }
-.tabs button span { font-family: var(--mono); font-weight: 400; font-size: 0.75em; margin-right: 6px; opacity: 0.6; }
+.tabs button span { font-family: var(--body); font-variant-numeric: tabular-nums; font-weight: 400; font-size: 0.75em; margin-right: 6px; opacity: 0.6; }
 .tabs button[aria-selected='true'] { background: var(--ink); color: var(--paper); }
 .tabs button:hover:not([aria-selected='true']) { background: var(--paper-2); }
 
@@ -109,7 +111,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .kerala { color: var(--leaf); }
 .north { color: var(--chilli); }
 .everyday { color: var(--ink-2); }
-.draft { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2); background: var(--paper-2); padding: 2px 8px; border-radius: 4px; }
+.draft { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.72rem; color: var(--ink-2); background: var(--paper-2); padding: 2px 8px; border-radius: 4px; }
 
 .btn {
   border: 1.5px solid var(--ink); background: var(--coconut);
@@ -123,7 +125,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 
 .credit-chip {
   border: 0; background: none; padding: 0;
-  font-family: var(--mono); font-size: 0.72rem; color: var(--ink-2);
+  font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.72rem; color: var(--ink-2);
   text-decoration: underline dotted; text-underline-offset: 3px;
 }
 .credit-chip:hover { color: var(--chilli); }
@@ -132,7 +134,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
 .graph-wrap { overflow-x: auto; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--coconut); }
 .graph-wrap svg { display: block; width: 100%; height: auto; min-width: 640px; }
-.col-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; fill: var(--ink-2); text-transform: uppercase; }
+.col-label { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 11px; letter-spacing: 0.12em; fill: var(--ink-2); text-transform: uppercase; }
 .edge { fill: none; stroke: var(--rule); stroke-width: 1.4; transition: stroke 0.2s, opacity 0.2s; }
 .edge.hot { stroke: var(--turmeric); stroke-width: 2.4; }
 .edge.dim { opacity: 0.25; }
@@ -145,7 +147,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .node.unlocked.full text { fill: var(--coconut); }
 .node.dim { opacity: 0.35; }
 .node.sel rect { stroke-width: 3; }
-.node .meter { font-family: var(--mono); font-size: 11px; }
+.node .meter { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 11px; }
 
 .side { position: sticky; top: 70px; display: grid; gap: 14px; }
 .side h3 { font-size: 1.35rem; margin: 4px 0 8px; }
@@ -156,7 +158,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 
 .stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 24px; }
 .stage { border-top: 3px solid var(--ink); padding: 8px 2px 0; }
-.stage .n { font-family: var(--mono); font-size: 0.75rem; color: var(--chilli); }
+.stage .n { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.75rem; color: var(--chilli); }
 .stage h4 { margin: 2px 0 4px; font-family: var(--display); font-weight: 400; font-size: 1.1rem; }
 .stage p { margin: 0; font-size: 0.85rem; color: var(--ink-2); }
 
@@ -178,20 +180,20 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .pipeline li::before {
   content: counter(s, decimal-leading-zero);
   position: absolute; left: 12px; top: 11px;
-  font-family: var(--mono); font-size: 0.78rem; color: var(--ink-2);
+  font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--ink-2);
 }
 .pipeline li:not(:last-child)::after {
   content: ''; position: absolute; left: 22px; bottom: -11px; width: 1.5px; height: 10px; background: var(--ink);
 }
-.pipeline .kind { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; float: right; color: var(--ink-2); }
+.pipeline .kind { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; float: right; color: var(--ink-2); }
 .pipeline .slot { background: var(--leaf-soft); border-color: var(--leaf); }
 .pipeline .swapped { background: var(--turmeric-soft); }
 .pipeline .prep { border-style: dashed; }
 .pipeline .note { display: block; margin-top: 4px; font-size: 0.9rem; color: var(--chilli); }
-.pipeline .note::before { content: '✎ override: '; font-family: var(--mono); font-size: 0.75rem; }
+.pipeline .note::before { content: '✎ override: '; font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
 .code {
   background: var(--ink); color: #e9e1cf; border-radius: var(--radius);
-  padding: 18px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6;
+  padding: 18px; overflow-x: auto; font-family: var(--code); font-size: 0.82rem; line-height: 1.6;
   margin: 0; box-shadow: 4px 4px 0 var(--turmeric);
 }
 .code .k { color: #f2b33d; } .code .s { color: #a9d18e; } .code .c { color: #8d9a94; } .code .n { color: #f08a72; }
@@ -203,13 +205,13 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   flex: 1 1 120px; border: 1.5px solid var(--ink); background: var(--coconut);
   padding: 10px; border-radius: 8px; text-align: left; font-weight: 700;
 }
-.lesson-steps button small { display: block; font-family: var(--mono); font-weight: 400; color: var(--ink-2); }
+.lesson-steps button small { display: block; font-family: var(--body); font-variant-numeric: tabular-nums; font-weight: 400; color: var(--ink-2); }
 .lesson-steps button[aria-current='step'] { background: var(--turmeric); }
 .lesson-steps button.done { background: var(--leaf-soft); }
 .learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .learn-grid .card h3 { font-size: 1.2rem; margin-bottom: 6px; }
 .donewhen { margin-top: 10px; padding: 8px 10px; background: var(--leaf-soft); border-radius: 6px; font-size: 0.9rem; }
-.donewhen b { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; color: var(--leaf); display: block; }
+.donewhen b { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.75rem; text-transform: uppercase; color: var(--leaf); display: block; }
 .lasttime { border-left: 4px solid var(--chilli); background: var(--chilli-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-bottom: 18px; }
 .quiz .opt { display: block; width: 100%; text-align: left; margin: 8px 0; border: 1.5px solid var(--ink); background: var(--coconut); padding: 10px 14px; border-radius: 8px; }
 .quiz .opt.right { background: var(--leaf-soft); border-color: var(--leaf); }
@@ -222,7 +224,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 .cook-list li.checked span { text-decoration: line-through; color: var(--ink-2); }
 .cook-list small { display: block; font-size: 0.85rem; color: var(--leaf); }
 .timer { text-align: center; position: sticky; top: 70px; }
-.timer .face { font-family: var(--mono); font-size: 3.2rem; font-weight: 600; letter-spacing: -0.02em; }
+.timer .face { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 3.2rem; font-weight: 600; letter-spacing: -0.02em; }
 .timer .face.ring { color: var(--chilli); animation: pulse 0.8s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: 0.4; } }
 .timer .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
@@ -247,7 +249,7 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 .credits { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .credits .card { scroll-margin-top: 80px; transition: box-shadow 0.3s; }
 .credits .card.flash { box-shadow: 0 0 0 4px var(--turmeric); }
-.credits .concept { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--chilli); }
+.credits .concept { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--chilli); }
 .credits h3 { font-size: 1.25rem; margin: 6px 0 2px; }
 .credits .work { font-style: italic; color: var(--ink-2); margin: 0 0 8px; }
 .credits p { margin: 0 0 8px; font-size: 0.93rem; }
@@ -327,7 +329,7 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 }
 .term-pop b { color: var(--turmeric); }
 
-.aka { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-2); }
+.aka { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--ink-2); }
 .mini-steps { margin: 10px 0 0; padding-left: 20px; font-size: 0.93rem; }
 .mini-steps li { margin-bottom: 2px; }
 .for-dish { color: var(--chilli); margin: 8px 0 0; font-size: 0.93rem; }
@@ -338,14 +340,14 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 .ingredients li { margin-bottom: 4px; }
 .known { margin-top: 18px; }
 .known summary { cursor: pointer; font-weight: 700; color: var(--ink-2); padding: 8px 0; }
-.step-head { display: block; font-style: normal; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--chilli); }
+.step-head { display: block; font-style: normal; font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--chilli); }
 .cook-list label { cursor: pointer; }
 .done-card { box-shadow: 5px 5px 0 var(--leaf); }
 .done-card h3 { font-size: 1.8rem; margin: 6px 0; }
 
 .search { width: 100%; max-width: 520px; font: inherit; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--coconut); margin-bottom: 18px; }
 .fix-table { width: 100%; border-collapse: collapse; background: var(--coconut); border: 1.5px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
-.fix-table th { text-align: left; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--paper); padding: 10px 12px; }
+.fix-table th { text-align: left; font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--paper); padding: 10px 12px; }
 .fix-table td { padding: 10px 12px; border-top: 1px dashed var(--rule); vertical-align: top; }
 
 .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; }
