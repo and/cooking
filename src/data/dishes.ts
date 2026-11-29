@@ -1,39 +1,58 @@
 import type { Dish, Stage } from './types'
 
 // All dishes are drafts: general versions, not any one family's or district's recipe.
+// Amounts are for 2 servings. Taste and adjust: spice levels vary.
+const KERALA_TEMPER = ['1 tbsp coconut oil', '½ tsp mustard seeds', '1 dried red chilli', '1 sprig curry leaves']
+const THORAN_COCONUT = ['⅓ cup grated coconut', '1 green chilli', '1 small clove garlic', '¼ tsp turmeric', '¼ tsp cumin seeds (optional)', 'Salt to taste']
+
 export const dishes: Dish[] = [
   {
     id: 'plainDal', name: 'Plain toor dal', pattern: 'dal', region: 'Everyday',
     fills: { lentil: 'toor dal' }, ingredients: ['toor dal'], draft: true,
+    amounts: ['½ cup toor dal', '1½ cups water', '¼ tsp turmeric', 'Salt to taste'],
+    timers: [{ label: 'Pressure cook', min: 15 }],
+    overrides: { pressure: 'Roughly 3–4 whistles, then let the pressure drop on its own.' },
   },
   {
     id: 'dalTadka', name: 'Dal tadka', pattern: 'dalTadka', region: 'North India',
     fills: { lentil: 'toor or moong dal' }, ingredients: ['toor dal'], draft: true,
-    overrides: { northTadka: 'Add garlic and dried red chilli to the tadka.' },
+    amounts: ['½ cup toor or moong dal', '1½ cups water', '¼ tsp turmeric', '1 tbsp ghee', '1 tsp cumin seeds', 'Pinch of hing', '2 cloves garlic, sliced', '1 dried red chilli', '¼ tsp chilli powder (optional)', 'Coriander leaves', 'Salt to taste'],
+    timers: [{ label: 'Pressure cook', min: 15 }, { label: 'Tadka', min: 1 }],
+    overrides: { northTadka: 'Add garlic and dried red chilli to the tadka. Pour it over the dal right away.' },
   },
   {
     id: 'cabbageThoran', name: 'Cabbage thoran', pattern: 'thoran', region: 'Kerala',
     fills: { veg: 'cabbage, shredded fine' }, ingredients: ['cabbage', 'coconut'], draft: true,
+    amounts: ['250 g cabbage, shredded fine', ...KERALA_TEMPER, ...THORAN_COCONUT],
+    timers: [{ label: 'Cook cabbage', min: 6 }, { label: 'Coconut toss', min: 2 }],
     overrides: { dryFinish: 'Cabbage cooks fast: about 5–6 minutes.' },
   },
   {
     id: 'beansThoran', name: 'Beans thoran', pattern: 'thoran', region: 'Kerala',
     fills: { veg: 'green beans, chopped small' }, ingredients: ['beans', 'coconut'], draft: true,
+    amounts: ['250 g green beans, chopped small', ...KERALA_TEMPER, ...THORAN_COCONUT],
+    timers: [{ label: 'Cook beans', min: 10 }, { label: 'Coconut toss', min: 2 }],
     overrides: { dryFinish: 'Beans need longer: sprinkle a little water, cover briefly, then finish lid off.' },
   },
   {
     id: 'beetrootThoran', name: 'Beetroot thoran', pattern: 'thoran', region: 'Kerala',
     fills: { veg: 'beetroot, grated' }, ingredients: ['beetroot', 'coconut'], draft: true,
+    amounts: ['2 medium beetroot (about 250 g), grated', ...KERALA_TEMPER, ...THORAN_COCONUT.map((a) => (a === '1 green chilli' ? '2 green chillies' : a))],
+    timers: [{ label: 'Cook beetroot', min: 8 }, { label: 'Coconut toss', min: 2 }],
     overrides: { coconut: 'Beetroot is sweet: a little more green chilli balances it.' },
   },
   {
     id: 'beansMezhukku', name: 'Beans mezhukkupuratti', pattern: 'mezhukkupuratti', region: 'Kerala',
     fills: { veg: 'green beans, cut into 1–2 cm pieces' }, ingredients: ['beans'], draft: true,
+    amounts: ['250 g green beans, cut into 1–2 cm pieces', ...KERALA_TEMPER, '2 shallots, sliced (optional)', '¼ tsp turmeric', '½ tsp crushed dried chilli', 'Salt to taste'],
+    timers: [{ label: 'Slow roast', min: 15 }],
   },
   {
     id: 'eggRoast', name: 'Egg roast', pattern: 'masalaCurry', region: 'Kerala',
     fills: { main: 'boiled eggs' }, prep: ['egg'], ingredients: ['egg', 'onion', 'tomato'], draft: true,
     swaps: { northTadka: 'keralaTadka' },
+    amounts: ['4 eggs', '2 large onions, thinly sliced', '1 tomato, chopped', '1 tsp ginger-garlic paste', '1 green chilli, slit', '1 tsp Kashmiri chilli powder', '1 tsp coriander powder', '¼ tsp turmeric', '½ tsp garam masala or black pepper', '2 tbsp coconut oil', '½ tsp mustard seeds', '1 sprig curry leaves', 'Salt to taste'],
+    timers: [{ label: 'Boil eggs', min: 10 }, { label: 'Brown onions', min: 15 }, { label: 'Simmer with eggs', min: 5 }],
     overrides: {
       bhuna: 'Lots of onion, cooked slowly. This is the heart of the dish.',
       liquid: 'Very little water: a thick masala that clings to the eggs.',
@@ -43,31 +62,46 @@ export const dishes: Dish[] = [
   {
     id: 'moruCurry', name: 'Moru curry', pattern: 'moru', region: 'Kerala',
     fills: { veg: 'ash gourd or cucumber (optional)' }, ingredients: ['curd'], draft: true,
-    overrides: { keralaTadka: 'Add fenugreek seeds and shallots to the tempering.' },
+    amounts: ['1 cup curd, whisked with ½ cup water', '¼ tsp turmeric', '1 green chilli, slit', '½ inch ginger, crushed', '100 g ash gourd or cucumber, cubed (optional)', '1 tbsp coconut oil', '½ tsp mustard seeds', '¼ tsp fenugreek seeds', '2 shallots, sliced', '1 dried red chilli', '1 sprig curry leaves', 'Salt to taste'],
+    timers: [{ label: 'Cook vegetable', min: 6 }, { label: 'Warm curd gently', min: 4 }],
+    overrides: { keralaTadka: 'Add fenugreek seeds and shallots to the tempering. Pour it over the curry at the end.' },
   },
   {
     id: 'tofuMatar', name: 'Tofu matar', pattern: 'masalaCurry', region: 'North India',
     fills: { main: 'seared tofu and peas' }, prep: ['tofuPrep'], ingredients: ['tofu', 'peas', 'onion', 'tomato'], draft: true,
+    amounts: ['200 g firm tofu', '¾ cup peas', '1 onion, finely chopped', '2 tomatoes, puréed or chopped', '1 tsp ginger-garlic paste', '1 tsp cumin seeds', '¼ tsp turmeric', '1 tsp coriander powder', '1 tsp Kashmiri chilli powder', '½ tsp garam masala', '1 tsp kasuri methi', '2 tbsp oil', 'Salt to taste'],
+    timers: [{ label: 'Press tofu', min: 15 }, { label: 'Brown onions', min: 10 }, { label: 'Simmer', min: 10 }],
     overrides: { finishing: 'Kasuri methi crushed between the palms, and garam masala.' },
   },
   {
     id: 'eggBhurji', name: 'Egg bhurji', pattern: 'bhurji', region: 'North India',
     fills: { main: 'beaten eggs' }, prep: ['scramble'], ingredients: ['egg', 'onion', 'tomato'], draft: true,
+    amounts: ['4 eggs, beaten', '1 onion, finely chopped', '1 tomato, finely chopped', '1 green chilli, chopped', '½ tsp cumin seeds', '¼ tsp turmeric', '½ tsp chilli powder', '1 tbsp oil or butter', 'Coriander leaves', 'Salt to taste'],
+    timers: [{ label: 'Onion + tomato', min: 8 }, { label: 'Scramble', min: 2 }],
   },
   {
     id: 'tofuBhurji', name: 'Tofu bhurji', pattern: 'bhurji', region: 'North India',
     fills: { main: 'crumbled tofu' }, prep: ['tofuPrep', 'scramble'], ingredients: ['tofu', 'onion', 'tomato'], draft: true,
+    amounts: ['200 g firm tofu, pressed and crumbled', '1 onion, finely chopped', '1 tomato, finely chopped', '1 green chilli, chopped', '½ tsp cumin seeds', '¼ tsp turmeric', '½ tsp chilli powder', 'Pinch of kala namak', '1 tbsp oil', 'Coriander leaves', 'Salt to taste'],
+    timers: [{ label: 'Press tofu', min: 15 }, { label: 'Onion + tomato', min: 8 }, { label: 'Scramble', min: 3 }],
     overrides: { scramble: 'A pinch of turmeric and kala namak gives an egg-like taste.' },
   },
   {
     id: 'alooGobi', name: 'Aloo gobi', pattern: 'sabzi', region: 'North India',
     fills: { veg: 'potato and cauliflower' }, ingredients: ['potato', 'cauliflower'], draft: true,
+    amounts: ['2 potatoes, cubed', '½ small cauliflower (about 250 g), in florets', '1 tsp cumin seeds', '½ inch ginger, grated', '¼ tsp turmeric', '1 tsp coriander powder', '½ tsp chilli powder', '½ tsp amchur or a squeeze of lemon', '½ tsp garam masala', '2 tbsp oil', 'Salt to taste'],
+    timers: [{ label: 'Potatoes', min: 8 }, { label: 'With cauliflower', min: 12 }],
     overrides: { dryFinish: 'Potato goes in first: it takes longer than cauliflower.' },
   },
   {
     id: 'rajma', name: 'Rajma', pattern: 'masalaCurry', region: 'North India',
     fills: { main: 'soaked, pressure-cooked kidney beans' }, prep: ['pressure'], ingredients: ['kidney beans', 'onion', 'tomato'], draft: true,
-    overrides: { liquid: 'Use the bean cooking water; mash a few beans to thicken.' },
+    amounts: ['¾ cup dried rajma, soaked overnight', '1 bay leaf', '1 onion, finely chopped', '2 tomatoes, puréed', '1 tsp ginger-garlic paste', '1 tsp cumin seeds', '¼ tsp turmeric', '1 tsp coriander powder', '1 tsp Kashmiri chilli powder', '½ tsp garam masala', '2 tbsp oil', 'Salt to taste'],
+    timers: [{ label: 'Pressure cook beans', min: 25 }, { label: 'Brown onions', min: 10 }, { label: 'Simmer', min: 15 }],
+    overrides: {
+      pressure: 'Beans must be completely soft. Undercooked kidney beans are not safe to eat.',
+      liquid: 'Use the bean cooking water; mash a few beans to thicken.',
+    },
   },
 ]
 
@@ -77,8 +111,8 @@ export const stages: Stage[] = [
   { n: 1, title: 'Foundations', idea: 'Heat, salt, prep, pressure cooker, through one real dish.', dishes: ['plainDal'] },
   { n: 2, title: 'Tempering', idea: 'Two tadkas, two first wins.', dishes: ['dalTadka', 'cabbageThoran'] },
   { n: 3, title: 'Kerala dry', idea: 'A dish is a template: swap the vegetable, keep the method.', dishes: ['beansThoran', 'beetrootThoran', 'beansMezhukku'] },
-  { n: 4, title: 'The bridge', idea: 'Egg roast teaches onion bhuna, the same base North curries need.', dishes: ['eggRoast'] },
+  { n: 4, title: 'The bridge', idea: 'Egg roast teaches onion browning, the same base North curries need.', dishes: ['eggRoast'] },
   { n: 5, title: 'Kerala wet', idea: 'Gentle heat: curd that doesn’t split.', dishes: ['moruCurry'] },
   { n: 6, title: 'North masala', idea: 'Reuse the base you already own.', dishes: ['tofuMatar', 'eggBhurji', 'tofuBhurji', 'alooGobi', 'rajma'] },
-  { n: 7, title: 'Finishing and fixing', idea: 'Taste, diagnose, adjust. Then write your own dishes.', dishes: [] },
+  { n: 7, title: 'Finishing and fixing', idea: 'Taste, diagnose, adjust. Use the Fix it guide, then write your own dishes.', dishes: [] },
 ]

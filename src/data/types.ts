@@ -8,14 +8,26 @@
 
 export type CreditId = string
 
+export interface Question {
+  q: string
+  options: string[]
+  right: number
+  explain: string
+}
+
 export interface Technique {
   id: string
+  /** Plain English, no jargon. */
   name: string
+  /** The traditional or technical term, shown under the plain name. */
+  aka?: string
   family: 'foundation' | 'tempering' | 'base' | 'finish' | 'prep'
   why: string
   steps: string[]
   doneWhen: string
   failures: Record<string, string> // symptom -> fix
+  /** Asked only after the technique has been taught in the lesson. */
+  questions: Question[]
   credits?: CreditId[]
 }
 
@@ -45,7 +57,11 @@ export interface Dish {
   swaps?: Record<string, string>
   /** Extra notes that change how a step is done for this dish. */
   overrides?: Record<string, string>
+  /** Fridge matching keys. */
   ingredients: string[]
+  /** Quantities for 2 servings. */
+  amounts: string[]
+  timers: { label: string; min: number }[]
   draft: boolean
 }
 
@@ -63,4 +79,11 @@ export interface Credit {
   work: string
   url?: string
   note?: string
+}
+
+export interface GlossaryEntry {
+  term: string
+  /** Other spellings or forms to match in text. */
+  match?: string[]
+  meaning: string
 }

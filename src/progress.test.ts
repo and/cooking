@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import { dishById, dishes, stages } from './data/dishes'
+import { glossary } from './data/glossary'
+import { techniques } from './data/techniques'
+import { techniquesFor } from './engine'
+import { cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
+
+const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
+
+describe('content completeness', () => {
+  it('every dish has amounts and at least one timer', () => {
+    for (const d of dishes) {
+      expect(d.amounts.length, d.id).toBeGreaterThan(2)
+      expect(d.timers.length, d.id).toBeGreaterThan(0)
+    }
+  })
+  it('every technique has a valid question', () => {
+    for (const t of techniques) {
+      expect(t.questions.length, t.id).toBeGreaterThan(0)
+      for (const q of t.questions) expect(q.options[q.right], `${t.id}: ${q.q}`).toBeTruthy()
+    }
+  })
+  it('every dish lesson has at least 2 check questions', () => {
+    for (const d of dishes) expect(lessonQuestions(d, new Set()).length, d.id).toBeGreaterThanOrEqual(2)
+  })
+  it('glossary terms are unique', () => {
+    const all = glossary.flatMap((g) => [g.term, ...(g.match ?? [])].map((w) => w.toLowerCase()))
+    expect(new Set(all).size).toBe(all.length)
+  })
+  it('technique names are plain English (jargon goes in aka)', () => {
+    for (const t of techniques) expect(t.name.toLowerCase(), t.id).not.toMatch(/mise en place|tadka|bhuna/)
+  })
+})
+
+describe('real progress', () => {
+  it('nothing is learned before you cook', () => {
+    expect(learnedSet([], []).size).toBe(0)
+  })
+  it('cooking a dish teaches all its techniques', () => {
+    const l = learnedSet([log('cabbageThoran')], [])
+    for (const t of techniquesFor(dishById.cabbageThoran)) expect(l.has(t)).toBe(true)
+  })
+  it('"I already know this" counts too', () => {
+    expect(learnedSet([], ['heat']).has('heat')).toBe(true)
+  })
+})
+
+describe('path', () => {
+  it('starts with stage 1 open and plain dal up next', () => {
+    expect(stageOpen(1, new Set())).toBe(true)
+    expect(stageOpen(2, new Set())).toBe(false)
+    expect(upNext(new Set())?.id).toBe('plainDal')
+  })
+  it('a stage opens when every dish in the previous stage is cooked', () => {
+    const c = new Set(['plainDal', 'dalTadka'])
+    expect(stageOpen(3, c)).toBe(false)
+    c.add('cabbageThoran')
+    expect(stageOpen(3, c)).toBe(true)
+    expect(upNext(c)?.id).toBe('beansThoran')
+  })
+  it('status: cooked, next, open, locked', () => {
+    const c = cookedSet([log('plainDal')])
+    expect(dishStatus(dishById.plainDal, c)).toBe('cooked')
+    expect(dishStatus(dishById.dalTadka, c)).toBe('next')
+    expect(dishStatus(dishById.cabbageThoran, c)).toBe('open')
+    expect(dishStatus(dishById.eggRoast, c)).toBe('locked')
+  })
+  it('nothing is up next once every dish is cooked', () => {
+    expect(upNext(new Set(stages.flatMap((s) => s.dishes)))).toBeNull()
+  })
+})
+
+describe('lessons', () => {
+  it('asks about new techniques first', () => {
+    const learned = learnedSet([log('cabbageThoran')], [])
+    const qs = lessonQuestions(dishById.beansMezhukku, learned)
+    expect(qs[0].technique).toBe('slowFry')
+  })
+  it('asks one question per technique before repeating a technique', () => {
+    const qs = lessonQuestions(dishById.cabbageThoran, new Set())
+    expect(new Set(qs.map((q) => q.technique)).size).toBe(qs.length)
+  })
+  it('only asks about techniques in the dish', () => {
+    const ids = techniquesFor(dishById.eggRoast)
+    for (const q of lessonQuestions(dishById.eggRoast, new Set())) expect(ids).toContain(q.technique)
+  })
+})
+
+describe('cook again', () => {
+  it('shows the latest note per dish, newest first, skipping empty notes', () => {
+    const r = cookAgain([
+      log('cabbageThoran', '2026-11-01T00:00:00Z', 'old note'),
+      log('cabbageThoran', '2026-11-05T00:00:00Z', 'salt later'),
+      log('plainDal', '2026-11-03T00:00:00Z', ''),
+      log('dalTadka', '2026-11-04T00:00:00Z', 'less ghee'),
+    ])
+    expect(r.map((l) => l.fixNext)).toEqual(['salt later', 'less ghee'])
+  })
+})
+
+describe('migration', () => {
+  it('moves prototype logs into the new format and removes old keys', () => {
+    const store = new Map<string, string>([['cft:logs:cabbageThoran', JSON.stringify([{ date: 'd', taste: 4, texture: 3, signs: 3, fixNext: 'x' }])], ['other', '1']])
+    const fake = {
+      getItem: (k: string) => store.get(k) ?? null,
+      removeItem: (k: string) => void store.delete(k),
+    } as unknown as Storage
+    // Object.keys on a Storage lists its stored keys; emulate that.
+    for (const k of store.keys()) Object.defineProperty(fake, k, { value: store.get(k), enumerable: true, configurable: true })
+    const out = migrateOldLogs(fake)
+    expect(out).toEqual([{ date: 'd', taste: 4, texture: 3, signs: 3, fixNext: 'x', dishId: 'cabbageThoran' }])
+    expect(store.has('cft:logs:cabbageThoran')).toBe(false)
+  })
+})

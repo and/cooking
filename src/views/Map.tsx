@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { CreditChip, type GoCredit } from '../App'
+import { CreditChip, type GoCredit, type Nav } from '../App'
+import { Gloss } from '../Gloss'
 import { dishById, dishes, stages } from '../data/dishes'
 import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
@@ -13,7 +14,7 @@ type Sel = { kind: 't' | 'p' | 'd'; id: string } | null
 
 const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
 
-export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; toggle: (id: string) => void; goCredit: GoCredit }) {
+export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Set<string>; known: string[]; toggle: (id: string) => void; goCredit: GoCredit; nav: Nav }) {
   const [sel, setSel] = useState<Sel>({ kind: 't', id: 'bhuna' })
 
   const orderedDishes = useMemo(() => stages.flatMap((s) => s.dishes).map((id) => dishById[id]), [])
@@ -72,8 +73,8 @@ export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; t
         <div>
           <h2>Learn a technique once. Watch it unlock dishes.</h2>
           <p>
-            Tap a technique to mark it learned (yellow). A dish turns green when you know every technique it needs. Tap
-            <b> onion bhuna</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
+            Techniques turn yellow once you cook a dish that uses them. A dish turns green when you know every technique
+            it needs. Tap <b>Browning onions slowly</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
           </p>
         </div>
         <div className="card" style={{ textAlign: 'center', padding: '10px 18px' }}>
@@ -99,9 +100,9 @@ export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; t
               const cls = ['node', learned.has(t.id) && 'learned', sel?.kind === 't' && sel.id === t.id && 'sel', sel && !hot.has('t:' + t.id) && 'dim']
               return (
                 <g key={t.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
-                  onClick={() => { toggle(t.id); setSel({ kind: 't', id: t.id }) }} tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(t.id); setSel({ kind: 't', id: t.id }) } }}
-                  role="button" aria-pressed={learned.has(t.id)} aria-label={`${t.name}${learned.has(t.id) ? ', learned' : ''}`}>
+                  onClick={() => setSel({ kind: 't', id: t.id })} tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel({ kind: 't', id: t.id }) } }}
+                  role="button" aria-label={`${t.name}${learned.has(t.id) ? ', learned' : ''}`}>
                   <rect width={p.w} height={28} rx={6} />
                   <text x={10} y={18.5}>{learned.has(t.id) ? '✓ ' : ''}{t.name}</text>
                 </g>
@@ -139,7 +140,7 @@ export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; t
         </div>
 
         <aside className="side">
-          <Detail sel={sel} learned={learned} toggle={toggle} goCredit={goCredit} select={setSel} />
+          <Detail sel={sel} learned={learned} known={known} toggle={toggle} goCredit={goCredit} select={setSel} nav={nav} />
           <div className="legend card" style={{ marginTop: 0 }}>
             <span><i style={{ background: 'var(--turmeric)' }} />learned</span>
             <span><i style={{ background: 'var(--leaf-soft)', borderColor: 'var(--leaf)' }} />almost</span>
@@ -163,7 +164,7 @@ export function MapView({ learned, toggle, goCredit }: { learned: Set<string>; t
   )
 }
 
-function Detail({ sel, learned, toggle, goCredit, select }: { sel: Sel; learned: Set<string>; toggle: (id: string) => void; goCredit: GoCredit; select: (s: Sel) => void }) {
+function Detail({ sel, learned, known, toggle, goCredit, select, nav }: { sel: Sel; learned: Set<string>; known: string[]; toggle: (id: string) => void; goCredit: GoCredit; select: (s: Sel) => void; nav: Nav }) {
   if (!sel) return <div className="card">Tap any node.</div>
   if (sel.kind === 't') {
     const t = techniqueById[sel.id]
@@ -172,15 +173,20 @@ function Detail({ sel, learned, toggle, goCredit, select }: { sel: Sel; learned:
       <div className="card">
         <span className="mono" style={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>TECHNIQUE · {t.family}</span>
         <h3>{t.name}</h3>
-        <p style={{ margin: 0 }}>{t.why}</p>
-        <div className="donewhen"><b>Done when</b>{t.doneWhen}</div>
+        {t.aka && <div className="aka" style={{ marginTop: -4, marginBottom: 6 }}><Gloss>{t.aka}</Gloss></div>}
+        <p style={{ margin: 0 }}><Gloss>{t.why}</Gloss></p>
+        <div className="donewhen"><b>Done when</b><Gloss>{t.doneWhen}</Gloss></div>
         <p className="kv" style={{ marginTop: 12 }}>
           Used by <b>{users.length}</b> dish{users.length === 1 ? '' : 'es'}: {users.map((d) => d.name).join(', ') || '—'}
         </p>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button className={`btn ${learned.has(t.id) ? '' : 'primary'}`} onClick={() => toggle(t.id)}>
-            {learned.has(t.id) ? 'Mark not learned' : 'Mark learned'}
-          </button>
+          {learned.has(t.id) && !known.includes(t.id) ? (
+            <span style={{ color: 'var(--leaf)', fontWeight: 700 }}>✓ Learned by cooking</span>
+          ) : (
+            <button className="btn" onClick={() => toggle(t.id)} title="For things you could already cook before using this app">
+              {known.includes(t.id) ? 'Undo “I know this”' : 'I already know this'}
+            </button>
+          )}
           <CreditChip ids={t.credits} go={goCredit} />
         </div>
       </div>
@@ -192,7 +198,7 @@ function Detail({ sel, learned, toggle, goCredit, select }: { sel: Sel; learned:
       <div className="card">
         <span className="mono" style={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>PATTERN · class</span>
         <h3>{p.name}</h3>
-        <p style={{ margin: 0 }}>{p.summary}</p>
+        <p style={{ margin: 0 }}><Gloss>{p.summary}</Gloss></p>
         <ul>{p.rules.map((r) => <li key={r}>{r}</li>)}</ul>
         <p className="kv">Instances: {dishes.filter((d) => d.pattern === p.id).map((d) => d.name).join(', ')}</p>
         <CreditChip ids={p.credits} go={goCredit} />
@@ -225,8 +231,9 @@ function Detail({ sel, learned, toggle, goCredit, select }: { sel: Sel; learned:
           </ul>
         </>
       ) : (
-        <p style={{ color: 'var(--leaf)', fontWeight: 700 }}>Unlocked. Go cook it.</p>
+        <p style={{ color: 'var(--leaf)', fontWeight: 700 }}>You know every technique here.</p>
       )}
+      <button className="btn primary" onClick={() => nav('cook', d.id)}>Open lesson →</button>
     </div>
   )
 }

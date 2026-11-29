@@ -2,9 +2,14 @@
 
 Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, configured into **dishes**. Vegetarian + egg. Tofu instead of paneer.
 
-**Live prototype:** https://and.github.io/cooking/
+**App:** https://and.github.io/cooking/
 
-This is a concept prototype to visualise the idea. It is not the finished app yet.
+### Install it on your phone
+Open the link, then:
+- **Android (Chrome):** menu ⋮ → *Add to Home screen* / *Install app*.
+- **iPhone (Safari):** Share → *Add to Home Screen*.
+
+It works offline after the first visit. Your progress is stored on your device only: no account, no tracking.
 
 ## The model
 
@@ -29,12 +34,17 @@ Dishes are built by **composition, not deep inheritance**. Egg roast is a masala
 
 Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on something it has not taught yet.
 
-## What's in the prototype
+## What's in the app
 
-- **Skill map**: mark techniques as learned and watch dishes unlock.
-- **Dish classes**: each dish shown as inherited, swapped, slot and override blocks, with a code view.
-- **Try a lesson**: cabbage thoran end to end, with a timer and a cook log (stored on your device only).
+- **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
+- **Path**: 7 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
+- **Lessons for all 13 dishes**: ingredients for 2, the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
+- **Real progress**: a technique counts as learned only once you've cooked a dish that uses it (or you tick "I already know this" on the skill map).
+- **Skill map**: see how techniques feed patterns and dishes.
+- **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.
 - **Fridge**: tick ingredients and get dishes, including new ones improvised from pattern slots.
+- **Fix it**: a searchable symptom → cause → fix table ("bitter", "watery", "flat").
+- **Words**: plain-English meanings for every kitchen or non-English word. In the app these words are underlined: tap to see the meaning.
 - **Credits**: where every idea comes from.
 
 All recipes are **drafts**: general versions, not any one family's or district's recipe. Corrections are welcome. Please open an issue.
@@ -66,7 +76,7 @@ npm test        # data integrity + engine tests
 npm run build
 ```
 
-Content lives in `src/data/` (techniques, patterns, dishes, credits) as typed data, separate from the UI. The engine (`src/engine.ts`) resolves dishes into steps, tracks unlocks and matches the fridge.
+Content lives in `src/data/` (techniques, patterns, dishes, glossary, credits) as typed data, separate from the UI. The engine (`src/engine.ts`) resolves dishes into steps and matches the fridge. `src/progress.ts` derives what you've learned from your cook logs and opens stages.
 
 ## License
 

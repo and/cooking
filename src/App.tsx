@@ -1,22 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { creditById } from './data/credits'
+import { dishById } from './data/dishes'
+import { cookedSet, learnedSet, migrateOldLogs, type CookLog } from './progress'
 import { useStored } from './store'
 import { ClassesView } from './views/Classes'
 import { CreditsView } from './views/Credits'
+import { FixView } from './views/Fix'
 import { FridgeView } from './views/Fridge'
 import { LessonView } from './views/Lesson'
 import { MapView } from './views/Map'
+import { PathView } from './views/Path'
+import { TodayView } from './views/Today'
+import { WordsView } from './views/Words'
 
 const TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'path', label: 'Path' },
   { id: 'map', label: 'Skill map' },
   { id: 'classes', label: 'Dish classes' },
-  { id: 'lesson', label: 'Try a lesson' },
   { id: 'fridge', label: 'Fridge' },
+  { id: 'fix', label: 'Fix it' },
+  { id: 'words', label: 'Words' },
   { id: 'credits', label: 'Credits' },
 ] as const
-type Tab = (typeof TABS)[number]['id']
+type Tab = (typeof TABS)[number]['id'] | 'cook'
 
 export type GoCredit = (id: string) => void
+export type Nav = (tab: string, arg?: string) => void
 
 /** Small inline link to the person or tradition an idea comes from. */
 export function CreditChip({ ids, go }: { ids?: string[]; go: GoCredit }) {
@@ -32,51 +42,60 @@ export function CreditChip({ ids, go }: { ids?: string[]; go: GoCredit }) {
   )
 }
 
-function initialTab(): Tab {
-  const h = location.hash.slice(1).split(':')[0]
-  return (TABS.find((t) => t.id === h)?.id ?? 'map') as Tab
+function readHash(): { tab: Tab; arg?: string } {
+  const [h, arg] = location.hash.slice(1).split(':')
+  if (h === 'cook' && arg && dishById[arg]) return { tab: 'cook', arg }
+  // Old prototype link: the lesson tab became a full lesson for cabbage thoran.
+  if (h === 'lesson') return { tab: 'cook', arg: 'cabbageThoran' }
+  const t = TABS.find((x) => x.id === h)?.id
+  return { tab: t ?? 'today', arg }
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>(initialTab)
+  const [route, setRoute] = useState(readHash)
   const [flash, setFlash] = useState<string | null>(null)
-  const [learnedList, setLearnedList] = useStored<string[]>('learned', ['miseenplace', 'heat', 'salt'])
-  const learned = new Set(learnedList)
+  const [logs, setLogs] = useStored<CookLog[]>('cooklogs', () => migrateOldLogs(localStorage))
+  const [known, setKnown] = useStored<string[]>('known', [])
 
-  const toggleLearned = (id: string) =>
-    setLearnedList(learned.has(id) ? learnedList.filter((x) => x !== id) : [...learnedList, id])
+  const cooked = useMemo(() => cookedSet(logs), [logs])
+  const learned = useMemo(() => learnedSet(logs, known), [logs, known])
+  const toggleKnown = (id: string) => setKnown(known.includes(id) ? known.filter((x) => x !== id) : [...known, id])
 
-  const go = (t: Tab) => {
-    setTab(t)
-    history.replaceState(null, '', `#${t}`)
+  const nav: Nav = useCallback((tab, arg) => {
+    const hash = arg ? `${tab}:${arg}` : tab
+    history.pushState(null, '', `#${hash}`)
+    setRoute(readHash())
     window.scrollTo({ top: 0 })
-  }
+  }, [])
 
   const goCredit = useCallback((id: string) => {
-    setTab('credits')
-    history.replaceState(null, '', `#credits:${id}`)
+    nav('credits', id)
     setFlash(id)
-  }, [])
+  }, [nav])
 
   useEffect(() => {
-    const onHash = () => setTab(initialTab())
+    const onHash = () => setRoute(readHash())
+    window.addEventListener('popstate', onHash)
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    return () => { window.removeEventListener('popstate', onHash); window.removeEventListener('hashchange', onHash) }
   }, [])
 
   useEffect(() => {
-    if (tab !== 'credits' || !flash) return
-    requestAnimationFrame(() => document.getElementById(`credit-${flash}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    const id = route.tab === 'credits' ? (flash ?? route.arg) : null
+    if (!id) return
+    requestAnimationFrame(() => document.getElementById(`credit-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
     const t = setTimeout(() => setFlash(null), 1800)
     return () => clearTimeout(t)
-  }, [tab, flash])
+  }, [route, flash])
+
+  const { tab, arg } = route
 
   return (
     <div className="shell">
       <header className="masthead">
         <div>
           <h1>
-            Cooking for <em>Techies</em>
+            <button className="home" onClick={() => nav('today')}>Cooking for <em>Techies</em></button>
           </h1>
           <p>
             Kerala and North Indian home cooking, taught the way you learned to code: small reusable techniques, patterns,
@@ -89,29 +108,35 @@ export default function App() {
       </header>
 
       <nav className="tabs" role="tablist">
-        {TABS.map((t, i) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>
-            <span>0{i + 1}</span>
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => nav(t.id)}>
             {t.label}
           </button>
         ))}
       </nav>
 
-      <main key={tab} className="view">
-        {tab === 'map' && <MapView learned={learned} toggle={toggleLearned} goCredit={goCredit} />}
-        {tab === 'classes' && <ClassesView goCredit={goCredit} />}
-        {tab === 'lesson' && <LessonView goCredit={goCredit} onLearned={(ids) => setLearnedList([...new Set([...learnedList, ...ids])])} />}
-        {tab === 'fridge' && <FridgeView />}
-        {tab === 'credits' && <CreditsView flash={flash} />}
+      <main key={tab + (arg ?? '')} className="view">
+        {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
+        {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
+        {tab === 'cook' && arg && (
+          <LessonView dish={dishById[arg]} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
+            onSave={(l) => setLogs([...logs, l])} />
+        )}
+        {tab === 'map' && <MapView learned={learned} known={known} toggle={toggleKnown} goCredit={goCredit} nav={nav} />}
+        {tab === 'classes' && <ClassesView goCredit={goCredit} nav={nav} />}
+        {tab === 'fridge' && <FridgeView nav={nav} />}
+        {tab === 'fix' && <FixView />}
+        {tab === 'words' && <WordsView />}
+        {tab === 'credits' && <CreditsView flash={flash ?? arg ?? null} />}
       </main>
 
       <footer className="foot">
         <span>
-          A concept prototype. All recipes are drafts, to be corrected by people who cook them. Name inspired by Michael Chu’s{' '}
-          <a href="https://www.cookingforengineers.com/">Cooking For Engineers</a>.
+          All recipes are drafts, to be corrected by people who cook them. Your progress stays in this browser. Name inspired
+          by Michael Chu’s <a href="https://www.cookingforengineers.com/">Cooking For Engineers</a>.
         </span>
         <span>
-          <a href="https://github.com/and/cooking">Source on GitHub</a> · <button className="credit-chip" onClick={() => go('credits')}>All credits</button>
+          <a href="https://github.com/and/cooking">Source on GitHub</a> · <button className="credit-chip" onClick={() => nav('credits')}>All credits</button>
         </span>
       </footer>
     </div>

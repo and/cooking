@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CreditChip, type GoCredit } from '../App'
+import { CreditChip, type GoCredit, type Nav } from '../App'
 import { dishById, dishes } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
@@ -8,8 +8,9 @@ import { resolve, type ResolvedStep } from '../engine'
 
 const KIND_LABEL: Record<ResolvedStep['kind'], string> = { inherited: 'inherited', swapped: 'swapped in', slot: 'slot', prep: 'prep' }
 
-export function ClassesView({ goCredit }: { goCredit: GoCredit }) {
-  const [id, setId] = useState('eggRoast')
+export function ClassesView({ goCredit, nav }: { goCredit: GoCredit; nav: Nav }) {
+  const initial = location.hash.split(':')[1]
+  const [id, setId] = useState(initial && dishById[initial] ? initial : 'eggRoast')
   const [code, setCode] = useState(false)
   const dish = dishById[id]
   const pattern = patternById[dish.pattern]
@@ -42,7 +43,10 @@ export function ClassesView({ goCredit }: { goCredit: GoCredit }) {
             <h3 style={{ fontSize: '1.5rem' }}>
               {dish.name} <span style={{ color: 'var(--ink-2)', fontSize: '1rem' }}>extends <i>{pattern.name}</i></span>
             </h3>
-            <button className="btn ghost" onClick={() => setCode(!code)} aria-pressed={code}>{code ? 'Show blocks' : '</> Show code'}</button>
+            <span style={{ display: 'flex', gap: 8 }}>
+              <button className="btn ghost" onClick={() => setCode(!code)} aria-pressed={code}>{code ? 'Show blocks' : '</> Show code'}</button>
+              <button className="btn primary" onClick={() => nav('cook', dish.id)}>Cook it →</button>
+            </span>
           </div>
           {code ? <CodeView dish={dish} /> : (
             <ol className="pipeline" key={id}>

@@ -1,41 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { CreditChip, type GoCredit } from '../App'
-import { dishById } from '../data/dishes'
+import { CreditChip, type GoCredit, type Nav } from '../App'
+import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
+import type { Dish } from '../data/types'
 import { resolve, techniquesFor } from '../engine'
-import { useStored } from '../store'
+import { Gloss } from '../Gloss'
+import { blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
 
-const DISH = dishById.cabbageThoran
-
-const QUESTIONS = [
-  {
-    q: 'When does the salt go into a thoran?',
-    options: ['With the oil, at the very start', 'Right after the cabbage, then lid on', 'Late, with the lid off'],
-    right: 2,
-    explain: 'Salt pulls water out of vegetables. Early salt with a lid on steams the cabbage and makes it watery.',
-  },
-  {
-    q: 'The mustard seeds are in the hot oil. When do the curry leaves go in?',
-    options: ['Straight away, together', 'After the mustard has popped', 'At the end, with the coconut'],
-    right: 1,
-    explain: 'The popping tells you the oil is hot and the mustard is cooked. Leaves go in after, for a few seconds.',
-  },
-]
-
-type Log = { date: string; taste: number; texture: number; signs: number; fixNext: string }
 const PHASES = [
   { id: 'learn', label: 'Learn', hint: 'why + how' },
-  { id: 'check', label: 'Check', hint: '2 questions' },
-  { id: 'cook', label: 'Cook', hint: 'steps + timer' },
+  { id: 'check', label: 'Check', hint: 'quick questions' },
+  { id: 'cook', label: 'Cook', hint: 'steps + timers' },
   { id: 'log', label: 'Log', hint: 'score, fix one thing' },
 ] as const
 type Phase = (typeof PHASES)[number]['id']
 
-export function LessonView({ goCredit, onLearned }: { goCredit: GoCredit; onLearned: (ids: string[]) => void }) {
+const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
+
+interface Props {
+  dish: Dish
+  logs: CookLog[]
+  learned: Set<string>
+  cooked: Set<string>
+  goCredit: GoCredit
+  nav: Nav
+  onSave: (l: CookLog) => void
+}
+
+export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave }: Props) {
+  // Freeze what you knew when the lesson started, so the lesson doesn't reshuffle after you save.
+  const [knewBefore] = useState(() => new Set(learned))
   const [phase, setPhase] = useState<Phase>('learn')
   const [done, setDone] = useState<Set<Phase>>(new Set())
-  const [logs, setLogs] = useStored<Log[]>('logs:' + DISH.id, [])
-  const last = logs[logs.length - 1]
+  const last = lastLog(logs, dish.id)
+  const status = dishStatus(dish, cooked)
+  const stage = stageOf(dish.id)
 
   const next = (from: Phase, to: Phase) => {
     setDone(new Set([...done, from]))
@@ -47,15 +46,23 @@ export function LessonView({ goCredit, onLearned }: { goCredit: GoCredit; onLear
     <>
       <div className="lede">
         <div>
-          <span className="pill kerala">Kerala · stage 2</span> <span className="draft">draft content</span>
-          <h2 style={{ marginTop: 10 }}>Lesson: {DISH.name}</h2>
+          <span className={`pill ${regionClass(dish.region)}`}>{dish.region} · stage {stage.n}</span>{' '}
+          {dish.draft && <span className="draft">draft recipe</span>}
+          <h2 style={{ marginTop: 10 }}>{dish.name}</h2>
           <p>
-            Teach first, then check, then cook for real, then log one thing to fix. Never a quiz on something you have
-            not been taught. <CreditChip ids={['reviewers', 'currymap', 'ericsson']} go={goCredit} />
+            <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
+            <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
           </p>
         </div>
+        <button className="btn ghost" onClick={() => nav('path')}>← Path</button>
       </div>
 
+      {status === 'locked' && (
+        <div className="lasttime" role="note" style={{ borderColor: 'var(--ink-2)', background: 'var(--paper-2)' }}>
+          <b>Reading ahead.</b> This lesson builds on dishes you haven’t cooked yet:{' '}
+          {blockers(dish, cooked).slice(0, 3).map((b) => b.name).join(', ')}. Go ahead if you like.
+        </div>
+      )}
       {last && (
         <div className="lasttime" role="note">
           <b>Last time ({new Date(last.date).toLocaleDateString()}):</b> {last.fixNext || 'no note'} · taste {last.taste}/5
@@ -71,78 +78,98 @@ export function LessonView({ goCredit, onLearned }: { goCredit: GoCredit; onLear
         ))}
       </div>
 
-      {phase === 'learn' && <Learn goCredit={goCredit} onNext={() => next('learn', 'check')} />}
-      {phase === 'check' && <Check onNext={() => next('check', 'cook')} />}
-      {phase === 'cook' && <Cook onNext={() => next('cook', 'log')} />}
+      {phase === 'learn' && <Learn dish={dish} knew={knewBefore} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
+      {phase === 'check' && <Check dish={dish} knew={knewBefore} onNext={() => next('check', 'cook')} />}
+      {phase === 'cook' && <Cook dish={dish} onNext={() => next('cook', 'log')} />}
       {phase === 'log' && (
-        <LogForm
-          logs={logs}
-          onSave={(l) => {
-            setLogs([...logs, l])
-            onLearned(techniquesFor(DISH))
-            setDone(new Set([...done, 'log']))
-          }}
-        />
+        <LogForm dish={dish} logs={logs} knew={knewBefore} nav={nav} goCredit={goCredit}
+          onSave={(l) => { onSave(l); setDone(new Set([...done, 'log'])) }} />
       )}
     </>
   )
 }
 
-function Learn({ onNext, goCredit }: { onNext: () => void; goCredit: GoCredit }) {
-  const ids = techniquesFor(DISH)
+function Learn({ dish, knew, onNext, goCredit }: { dish: Dish; knew: Set<string>; onNext: () => void; goCredit: GoCredit }) {
+  const ids = techniquesFor(dish)
+  const fresh = ids.filter((t) => !knew.has(t))
+  const old = ids.filter((t) => knew.has(t))
+  const card = (id: string) => {
+    const t = techniqueById[id]
+    const note = dish.overrides?.[id]
+    return (
+      <div className="card" key={id}>
+        <h3>{t.name}</h3>
+        {t.aka && <div className="aka"><Gloss>{t.aka}</Gloss></div>}
+        <p style={{ margin: '6px 0 0' }}><Gloss>{t.why}</Gloss></p>
+        <ol className="mini-steps">{t.steps.map((s) => <li key={s}><Gloss>{s}</Gloss></li>)}</ol>
+        {note && <p className="for-dish">For {dish.name.toLowerCase()}: <Gloss>{note}</Gloss></p>}
+        <div className="donewhen"><b>Done when</b><Gloss>{t.doneWhen}</Gloss></div>
+        <div style={{ marginTop: 8 }}><CreditChip ids={t.credits} go={goCredit} /></div>
+      </div>
+    )
+  }
   return (
     <>
-      <div className="learn-grid">
-        {ids.map((id) => {
-          const t = techniqueById[id]
-          const note = DISH.overrides?.[id]
-          return (
-            <div className="card" key={id}>
-              <h3>{t.name}</h3>
-              <p style={{ margin: 0 }}>{t.why}</p>
-              {note && <p style={{ color: 'var(--chilli)', margin: '8px 0 0' }}>For cabbage: {note}</p>}
-              <div className="donewhen"><b>Done when</b>{t.doneWhen}</div>
-              <div style={{ marginTop: 8 }}><CreditChip ids={t.credits} go={goCredit} /></div>
-            </div>
-          )
-        })}
+      <div className="lesson-layout">
+        <aside className="card ingredients">
+          <h3>You’ll need <span className="kv">(for 2)</span></h3>
+          <ul>{dish.amounts.map((a) => <li key={a}><Gloss>{a}</Gloss></li>)}</ul>
+        </aside>
+        <div>
+          {fresh.length > 0 && (
+            <>
+              <h3 className="section-title" style={{ marginTop: 0 }}>New for you ({fresh.length})</h3>
+              <div className="learn-grid">{fresh.map(card)}</div>
+            </>
+          )}
+          {old.length > 0 && (
+            <details className="known" open={fresh.length === 0}>
+              <summary>You already know {old.length} of these techniques: {old.map((t) => techniqueById[t].name).join(', ')}</summary>
+              <div className="learn-grid" style={{ marginTop: 12 }}>{old.map(card)}</div>
+            </details>
+          )}
+        </div>
       </div>
-      <div style={{ marginTop: 20 }}><button className="btn primary" onClick={onNext}>I’ve read it → Check</button></div>
+      <div style={{ marginTop: 20 }}><button className="btn primary big" onClick={onNext}>I’ve read it → Check</button></div>
     </>
   )
 }
 
-function Check({ onNext }: { onNext: () => void }) {
-  const [picked, setPicked] = useState<(number | null)[]>(QUESTIONS.map(() => null))
-  const allRight = picked.every((p, i) => p === QUESTIONS[i].right)
+function Check({ dish, knew, onNext }: { dish: Dish; knew: Set<string>; onNext: () => void }) {
+  const [qs] = useState(() => lessonQuestions(dish, knew))
+  const [picked, setPicked] = useState<(number | null)[]>(qs.map(() => null))
+  const allRight = picked.every((p, i) => p === qs[i].question.right)
   return (
-    <div className="quiz card" style={{ maxWidth: 680 }}>
-      {QUESTIONS.map((q, qi) => (
+    <div className="quiz card" style={{ maxWidth: 720 }}>
+      <p className="kv" style={{ marginTop: 0 }}>Only on what this lesson just taught. Pick again if you miss; the answer is explained either way.</p>
+      {qs.map(({ technique, question: q }, qi) => (
         <div key={qi}>
-          <h3 style={{ fontSize: '1.2rem', marginTop: qi ? 6 : 0 }}>{q.q}</h3>
+          <span className="mono kicker">{techniqueById[technique].name}</span>
+          <h3 style={{ fontSize: '1.2rem', margin: '2px 0 0' }}><Gloss>{q.q}</Gloss></h3>
           {q.options.map((o, oi) => {
             const chosen = picked[qi] === oi
             const cls = chosen ? (oi === q.right ? 'right' : 'wrong') : ''
             return (
-              <button key={oi} className={`opt ${cls}`} onClick={() => setPicked(picked.map((p, i) => (i === qi ? oi : p)))}>
-                {o}
-              </button>
+              <button key={oi} className={`opt ${cls}`} onClick={() => setPicked(picked.map((p, i) => (i === qi ? oi : p)))}>{o}</button>
             )
           })}
-          {/* The explanation is always visible once you answer: you never have to get it wrong to learn why. */}
-          {picked[qi] !== null && <p className="explain">{picked[qi] === q.right ? '✓ ' : '✗ '}{q.explain}</p>}
+          {picked[qi] !== null && <p className="explain">{picked[qi] === q.right ? '✓ ' : '✗ '}<Gloss>{q.explain}</Gloss></p>}
         </div>
       ))}
-      <button className="btn primary" disabled={!allRight} onClick={onNext}>Go cook →</button>
+      <button className="btn primary big" disabled={!allRight} onClick={onNext}>Go cook →</button>
     </div>
   )
 }
 
-function Cook({ onNext }: { onNext: () => void }) {
-  const steps = resolve(DISH).flatMap((s) => {
-    if (s.kind === 'slot') return [{ text: `Add the ${s.fill}`, note: '' }]
+function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
+  const steps = resolve(dish).flatMap((s) => {
+    if (s.kind === 'slot') return [{ text: `Add the ${s.fill}`, note: '', head: '' }]
     const t = techniqueById[s.technique]
-    return t.steps.map((text, i) => ({ text, note: i === t.steps.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '' }))
+    return t.steps.map((text, i) => ({
+      text,
+      head: i === 0 ? t.name : '',
+      note: i === t.steps.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '',
+    }))
   })
   const [checked, setChecked] = useState<Set<number>>(new Set())
   return (
@@ -152,32 +179,55 @@ function Cook({ onNext }: { onNext: () => void }) {
           <li key={i} className={checked.has(i) ? 'checked' : ''}>
             <input type="checkbox" id={`st${i}`} checked={checked.has(i)}
               onChange={() => { const n = new Set(checked); if (n.has(i)) n.delete(i); else n.add(i); setChecked(n) }} />
-            <label htmlFor={`st${i}`}><span>{s.text}</span>{s.note && <small>{s.note}</small>}</label>
+            <label htmlFor={`st${i}`}>
+              {s.head && <em className="step-head">{s.head}</em>}
+              <span><Gloss>{s.text}</Gloss></span>
+              {s.note && <small><Gloss>{s.note}</Gloss></small>}
+            </label>
           </li>
         ))}
       </ol>
       <div>
-        <Timer />
-        <button className="btn primary" style={{ width: '100%', marginTop: 14 }} onClick={onNext}>Cooked it → Log</button>
+        <Timer presets={dish.timers} />
+        <p className="kv">{checked.size}/{steps.length} steps done</p>
+        <button className="btn primary big" style={{ width: '100%' }} onClick={onNext}>Cooked it → Log</button>
       </div>
     </div>
   )
 }
 
-function Timer() {
-  const [left, setLeft] = useState(360)
+function beep() {
+  try {
+    const ctx = new AudioContext()
+    for (let i = 0; i < 3; i++) {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.frequency.value = 880
+      o.connect(g).connect(ctx.destination)
+      g.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.4)
+      o.start(ctx.currentTime + i * 0.4)
+      o.stop(ctx.currentTime + i * 0.4 + 0.25)
+    }
+    navigator.vibrate?.([300, 150, 300])
+  } catch { /* sound not available */ }
+}
+
+function Timer({ presets }: { presets: { label: string; min: number }[] }) {
+  const [label, setLabel] = useState(presets[0]?.label ?? 'Timer')
+  const [left, setLeft] = useState((presets[0]?.min ?? 5) * 60)
   const [running, setRunning] = useState(false)
   const lock = useRef<WakeLockSentinel | null>(null)
 
   useEffect(() => {
     if (!running) return
+    const end = Date.now() + left * 1000
     const t = setInterval(() => {
-      setLeft((l) => {
-        if (l <= 1) setRunning(false)
-        return Math.max(0, l - 1)
-      })
-    }, 1000)
+      const l = Math.max(0, Math.round((end - Date.now()) / 1000))
+      setLeft(l)
+      if (l === 0) { setRunning(false); beep() }
+    }, 250)
     return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running])
 
   // Keep the screen on while cooking, where the browser allows it.
@@ -190,21 +240,28 @@ function Timer() {
   const ss = String(left % 60).padStart(2, '0')
   return (
     <div className="card timer">
-      <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-2)' }}>TIMER</div>
+      <div className="mono kicker">{label.toUpperCase()}</div>
       <div className={`face ${left === 0 ? 'ring' : ''}`} aria-live="polite">{mm}:{ss}</div>
       <div className="row">
         <button className="btn primary" onClick={() => setRunning(!running)} disabled={left === 0}>{running ? 'Pause' : 'Start'}</button>
-        <button className="btn" onClick={() => { setRunning(false); setLeft(60) }}>1 min</button>
-        <button className="btn" onClick={() => { setRunning(false); setLeft(360) }}>6 min</button>
       </div>
-      <p style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '10px 0 0' }}>Screen stays on while it runs.</p>
+      <div className="row">
+        {presets.map((p) => (
+          <button key={p.label} className={`btn small ${p.label === label ? 'on' : ''}`} onClick={() => { setRunning(false); setLabel(p.label); setLeft(p.min * 60) }}>
+            {p.label} · {p.min}m
+          </button>
+        ))}
+        <button className="btn small" onClick={() => { setRunning(false); setLabel('1 minute'); setLeft(60) }}>1m</button>
+      </div>
+      <p style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '10px 0 0' }}>Beeps when done. Screen stays on while it runs.</p>
     </div>
   )
 }
 
-function LogForm({ logs, onSave }: { logs: Log[]; onSave: (l: Log) => void }) {
+function LogForm({ dish, logs, knew, nav, goCredit, onSave }: { dish: Dish; logs: CookLog[]; knew: Set<string>; nav: Nav; goCredit: GoCredit; onSave: (l: CookLog) => void }) {
   const [v, setV] = useState({ taste: 3, texture: 3, signs: 3, fixNext: '' })
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState<CookLog | null>(null)
+  const mine = logs.filter((l) => l.dishId === dish.id)
   const row = (k: 'taste' | 'texture' | 'signs', label: string) => (
     <label className="slider">
       <span>{label}</span>
@@ -212,24 +269,47 @@ function LogForm({ logs, onSave }: { logs: Log[]; onSave: (l: Log) => void }) {
       <b className="mono">{v[k]}</b>
     </label>
   )
+
+  if (saved) {
+    const after = [...logs, saved]
+    const nowLearned = learnedSet(after, [...knew])
+    const gained = techniquesFor(dish).filter((t) => !knew.has(t) && nowLearned.has(t))
+    const nextDish = upNext(cookedSet(after))
+    return (
+      <div className="card done-card" style={{ maxWidth: 720 }}>
+        <span className="mono kicker">LOGGED</span>
+        <h3>Nice. {dish.name} cooked.</h3>
+        {gained.length > 0 && <p>Learned: <b>{gained.map((t) => techniqueById[t].name).join(', ')}</b>.</p>}
+        {saved.fixNext && <p>Next time you open this lesson, it will remind you: “{saved.fixNext}”.</p>}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {nextDish && nextDish.id !== dish.id && <button className="btn primary big" onClick={() => nav('cook', nextDish.id)}>Next: {nextDish.name} →</button>}
+          <button className="btn" onClick={() => nav('today')}>Back to Today</button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="card" style={{ maxWidth: 680 }}>
+    <div className="card" style={{ maxWidth: 720 }}>
       <h3 style={{ fontSize: '1.3rem' }}>How did it go?</h3>
+      <p className="kv" style={{ marginTop: 4 }}>
+        Score it, then pick <b>one</b> thing to change next time. <CreditChip ids={['currymap', 'ericsson']} go={goCredit} />
+      </p>
       {row('taste', 'Taste')}
-      {row('texture', 'Texture (dry, not soggy)')}
+      {row('texture', 'Texture')}
       {row('signs', 'Hit the “done” signs?')}
       <label htmlFor="fix" style={{ display: 'block', margin: '14px 0 6px', fontWeight: 700 }}>One thing to fix next time</label>
       <textarea id="fix" placeholder="e.g. salt went in too early, it got watery" value={v.fixNext} onChange={(e) => setV({ ...v, fixNext: e.target.value })} />
-      <div style={{ marginTop: 14, display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button className="btn primary" disabled={saved} onClick={() => { onSave({ ...v, date: new Date().toISOString() }); setSaved(true) }}>
-          Save log
-        </button>
-        {saved && <span style={{ color: 'var(--leaf)', fontWeight: 700 }}>Saved. Techniques marked learned on the skill map.</span>}
-      </div>
-      {logs.length > 0 && (
+      <p className="kv">Not sure what went wrong? The <button className="credit-chip" onClick={() => nav('fix')}>Fix it guide</button> lists symptoms and causes.</p>
+      <button className="btn primary big" onClick={() => {
+        const l = { ...v, dishId: dish.id, date: new Date().toISOString() }
+        onSave(l)
+        setSaved(l)
+      }}>Save log</button>
+      {mine.length > 0 && (
         <div className="history">
-          <b>Your cook history (this device only)</b>
-          <ul>{[...logs].reverse().map((l, i) => <li key={i}>{new Date(l.date).toLocaleDateString()}: taste {l.taste}, texture {l.texture}. {l.fixNext}</li>)}</ul>
+          <b>Your history with this dish</b>
+          <ul>{[...mine].reverse().map((l, i) => <li key={i}>{new Date(l.date).toLocaleDateString()}: taste {l.taste}, texture {l.texture}. {l.fixNext}</li>)}</ul>
         </div>
       )}
     </div>

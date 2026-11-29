@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import type { Nav } from '../App'
 import { fridgeItems, fridgeMatch, STAPLES } from '../engine'
 
-export function FridgeView() {
+export function FridgeView({ nav }: { nav: Nav }) {
   const [have, setHave] = useState<Set<string>>(new Set(['cabbage', 'coconut', 'egg', 'carrot']))
   const r = fridgeMatch(have)
   const toggle = (i: string) => { const n = new Set(have); if (n.has(i)) n.delete(i); else n.add(i); setHave(n) }
@@ -23,11 +24,11 @@ export function FridgeView() {
       <div className="results">
         <div className="card">
           <h3>Cook now</h3>
-          {r.ready.length ? <ul>{r.ready.map((d) => <li key={d.id}>{d.name}<small>{d.region}</small></li>)}</ul> : <p className="empty">Nothing complete yet.</p>}
+          {r.ready.length ? <ul>{r.ready.map((d) => <li key={d.id}><button className="link" onClick={() => nav('cook', d.id)}>{d.name} →</button><small>{d.region}</small></li>)}</ul> : <p className="empty">Nothing complete yet.</p>}
         </div>
         <div className="card">
           <h3>One item away</h3>
-          {r.almost.length ? <ul>{r.almost.map(({ dish, missing }) => <li key={dish.id}>{dish.name}<small>needs {missing.join(', ')}</small></li>)}</ul> : <p className="empty">—</p>}
+          {r.almost.length ? <ul>{r.almost.map(({ dish, missing }) => <li key={dish.id}><button className="link" onClick={() => nav('cook', dish.id)}>{dish.name} →</button><small>needs {missing.join(', ')}</small></li>)}</ul> : <p className="empty">—</p>}
         </div>
         <div className="card" style={{ background: 'var(--turmeric-soft)' }}>
           <h3>Improvise (new instances)</h3>

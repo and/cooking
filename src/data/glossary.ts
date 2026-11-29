@@ -1,0 +1,36 @@
+import type { GlossaryEntry } from './types'
+
+// Plain meanings for every non-English or kitchen-jargon word the app uses.
+// Anywhere these words appear, the app underlines them; tap to see the meaning.
+export const glossary: GlossaryEntry[] = [
+  { term: 'mise en place', meaning: 'French for “everything in its place”: cut, measure and line up all ingredients before you start cooking.' },
+  { term: 'tadka', match: ['tadkas'], meaning: 'Whole spices fried briefly in hot oil or ghee to release their flavour. Also called tempering.' },
+  { term: 'tempering', meaning: 'Frying whole spices briefly in hot oil to release their flavour. Same thing as tadka.' },
+  { term: 'bhuna', meaning: 'Hindi for “fried slowly”: cooking onions or a masala patiently until browned and the oil separates.' },
+  { term: 'masala', meaning: 'A mix of spices, or the cooked onion-tomato-spice paste that a curry is built on.' },
+  { term: 'thoran', meaning: 'Kerala dry stir-fry of finely cut vegetables with grated coconut.' },
+  { term: 'mezhukkupuratti', meaning: 'Kerala dish of vegetables slow-roasted in a little oil. Roughly “coated in oil”.' },
+  { term: 'moru', match: ['moru curry'], meaning: 'Malayalam for buttermilk. Moru curry is a gently warmed, spiced buttermilk curry.' },
+  { term: 'sabzi', meaning: 'Hindi for a cooked vegetable dish.' },
+  { term: 'bhurji', meaning: 'Indian-style scramble: eggs (or tofu) folded into a quick onion-tomato masala.' },
+  { term: 'matar', meaning: 'Hindi for green peas.' },
+  { term: 'aloo', meaning: 'Hindi for potato.' },
+  { term: 'gobi', meaning: 'Hindi for cauliflower.' },
+  { term: 'rajma', meaning: 'Red kidney beans, and the North Indian curry made with them.' },
+  { term: 'dal', match: ['dals'], meaning: 'Split lentils, and the dish made by cooking them soft.' },
+  { term: 'toor dal', meaning: 'Split pigeon peas, the most common everyday dal. Yellow when cooked.' },
+  { term: 'moong dal', meaning: 'Split mung beans. Cooks fast and is easy to digest.' },
+  { term: 'ghee', meaning: 'Clarified butter. Nutty, and does not burn as easily as butter.' },
+  { term: 'hing', meaning: 'Asafoetida: a strong-smelling resin powder used in tiny pinches. Gives an onion-garlic depth.' },
+  { term: 'curd', meaning: 'Plain yogurt, as it is called in India.' },
+  { term: 'garam masala', meaning: 'A warm spice blend (often cinnamon, cardamom, clove, pepper, cumin). Usually added near the end.' },
+  { term: 'kasuri methi', meaning: 'Dried fenugreek leaves. Crush between your palms and add at the end for aroma.' },
+  { term: 'kala namak', meaning: 'Black salt. Smells of sulphur, a little like egg, which is why it works in tofu bhurji.' },
+  { term: 'amchur', meaning: 'Dried green mango powder. Adds sourness without liquid.' },
+  { term: 'Kashmiri chilli', match: ['Kashmiri chilli powder'], meaning: 'A mild chilli powder that gives a bright red colour without much heat.' },
+  { term: 'curry leaves', match: ['curry leaf'], meaning: 'Fresh, glossy leaves of the curry tree. Crackle in hot oil and smell citrusy. Not related to curry powder.' },
+  { term: 'shallots', match: ['shallot'], meaning: 'Small onions (Kerala: “small onions”). Sweeter and milder than big onions.' },
+  { term: 'ash gourd', meaning: 'A large, mild, watery gourd (winter melon). Cucumber is an easy stand-in.' },
+  { term: 'ginger-garlic', match: ['ginger-garlic paste'], meaning: 'Ginger and garlic crushed together into a paste, roughly equal amounts.' },
+  { term: 'whistle', match: ['whistles'], meaning: 'The loud release of steam from an Indian pressure cooker. Recipes often count time in whistles.' },
+]
