@@ -3,7 +3,7 @@ import { dishById, dishes, groupById, stages } from './data/dishes'
 import { glossary } from './data/glossary'
 import { techniques } from './data/techniques'
 import { techniquesFor } from './engine'
-import { cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
+import { learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
 
 const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
 
@@ -111,6 +111,22 @@ describe('meals', () => {
   it('matta rice swaps absorption for boil-and-drain', () => {
     expect(techniquesFor(dishById.mattaRice)).toContain('boilDrain')
     expect(techniquesFor(dishById.mattaRice)).not.toContain('absorption')
+  })
+})
+
+describe('learning order', () => {
+  it('every technique and pattern is reached by some dish on the path', () => {
+    const o = learningOrder()
+    expect(o.techniques.map((x) => x.id).sort()).toEqual(techniques.map((t) => t.id).sort())
+    expect(o.patterns.length).toBe(new Set(dishes.map((d) => d.pattern)).size)
+  })
+  it('heat control is taught in stage 1', () => {
+    expect(learningOrder().techniques.find((x) => x.id === 'heat')?.stage).toBe(1)
+  })
+  it('stages never go backwards in the order', () => {
+    const o = learningOrder()
+    for (const list of [o.techniques, o.patterns, o.dishes])
+      for (let i = 1; i < list.length; i++) expect(list[i].stage).toBeGreaterThanOrEqual(list[i - 1].stage)
   })
 })
 

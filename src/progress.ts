@@ -115,3 +115,23 @@ export function migrateOldLogs(storage: Storage): CookLog[] {
   }
   return out
 }
+
+/**
+ * The learning sequence: every technique, pattern and dish, tagged with the stage
+ * where it first appears, in the order you meet them on the path.
+ */
+export function learningOrder() {
+  const t = new Map<string, number>()
+  const p = new Map<string, number>()
+  const d = new Map<string, number>()
+  for (const s of stages)
+    for (const item of s.dishes)
+      for (const id of itemDishes(item)) {
+        const dish = dishById[id]
+        if (!d.has(id)) d.set(id, s.n)
+        if (!p.has(dish.pattern)) p.set(dish.pattern, s.n)
+        for (const tech of techniquesFor(dish)) if (!t.has(tech)) t.set(tech, s.n)
+      }
+  const list = (m: Map<string, number>) => [...m].map(([id, stage]) => ({ id, stage }))
+  return { techniques: list(t), patterns: list(p), dishes: list(d) }
+}

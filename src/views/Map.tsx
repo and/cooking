@@ -5,10 +5,12 @@ import { dishById, dishes, stages } from '../data/dishes'
 import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
 import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
-import { itemDishes } from '../progress'
+import { learningOrder } from '../progress'
 
 const ROW = 36
-const TOP = 46
+const TOP = 40
+const BAND_HEAD = 26
+const BAND_GAP = 12
 const COL = { t: { x: 16, w: 210 }, p: { x: 300, w: 170 }, d: { x: 548, w: 200 } }
 
 type Sel = { kind: 't' | 'p' | 'd'; id: string } | null
@@ -18,16 +20,31 @@ const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North Ind
 export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Set<string>; known: string[]; toggle: (id: string) => void; goCredit: GoCredit; nav: Nav }) {
   const [sel, setSel] = useState<Sel>({ kind: 't', id: 'bhuna' })
 
-  const orderedDishes = useMemo(() => stages.flatMap((s) => s.dishes).flatMap(itemDishes).map((id) => dishById[id]), [])
-  const pos = useMemo(() => {
+  // Lay the map out by learning sequence: one horizontal band per stage, and inside a band
+  // each column lists what is new in that stage, in the order you meet it.
+  const layout = useMemo(() => {
+    const order = learningOrder()
     const m: Record<string, { x: number; y: number; w: number }> = {}
-    techniques.forEach((t, i) => (m['t:' + t.id] = { ...COL.t, y: TOP + i * ROW }))
-    const pGap = (techniques.length * ROW) / patterns.length
-    patterns.forEach((p, i) => (m['p:' + p.id] = { ...COL.p, y: TOP + i * pGap + pGap / 2 - ROW / 2 }))
-    const dGap = (techniques.length * ROW) / orderedDishes.length
-    orderedDishes.forEach((d, i) => (m['d:' + d.id] = { ...COL.d, y: TOP + i * dGap + dGap / 2 - ROW / 2 }))
-    return m
-  }, [orderedDishes])
+    const bands: { n: number; title: string; y: number; h: number }[] = []
+    let y = TOP
+    for (const st of stages) {
+      const ts = order.techniques.filter((x) => x.stage === st.n)
+      const ps = order.patterns.filter((x) => x.stage === st.n)
+      const ds = order.dishes.filter((x) => x.stage === st.n)
+      const rows = Math.max(ts.length, ps.length, ds.length)
+      if (!rows) continue
+      const top = y
+      y += BAND_HEAD
+      ts.forEach((x, i) => (m['t:' + x.id] = { ...COL.t, y: y + i * ROW }))
+      ps.forEach((x, i) => (m['p:' + x.id] = { ...COL.p, y: y + i * ROW }))
+      ds.forEach((x, i) => (m['d:' + x.id] = { ...COL.d, y: y + i * ROW }))
+      y += rows * ROW + BAND_GAP
+      bands.push({ n: st.n, title: st.title, y: top, h: y - top - BAND_GAP / 2 })
+    }
+    return { pos: m, bands, height: y + 4, dishOrder: order.dishes.map((x) => dishById[x.id]) }
+  }, [])
+  const { pos, bands } = layout
+  const orderedDishes = layout.dishOrder
 
   const edges = useMemo(() => {
     const e: { from: string; to: string }[] = []
@@ -59,7 +76,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
     return s
   }, [sel])
 
-  const height = TOP + techniques.length * ROW + 10
+  const height = layout.height
   const curve = (a: string, b: string) => {
     const A = pos[a], B = pos[b]
     const x1 = A.x + A.w, y1 = A.y + 14, x2 = B.x, y2 = B.y + 14
@@ -74,8 +91,9 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
         <div>
           <h2>Learn a technique once. Watch it unlock dishes.</h2>
           <p>
-            Techniques turn yellow once you cook a dish that uses them. A dish turns green when you know every technique
-            it needs. Tap <b>Browning onions slowly</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
+            Read it top to bottom: each band is a stage, and each column shows what’s new in that stage, in the order you
+            learn it. Techniques turn yellow once you cook a dish that uses them; a dish turns green when you know every
+            technique it needs. Tap <b>Browning onions slowly</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
           </p>
         </div>
         <div className="card" style={{ textAlign: 'center', padding: '10px 18px' }}>
@@ -92,6 +110,12 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
             <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
             <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
             <text className="col-label" x={COL.d.x} y={26}>Dishes · subclasses</text>
+            {bands.map((b, i) => (
+              <g key={b.n} className="band">
+                <rect x={4} y={b.y} width={756} height={b.h} rx={8} className={i % 2 ? 'band-odd' : 'band-even'} />
+                <text x={14} y={b.y + 17} className="band-label">STAGE {b.n} · {b.title}</text>
+              </g>
+            ))}
             {edges.map((e, i) => {
               const isHot = hot.has(e.from) && hot.has(e.to) && (e.from === `${sel?.kind}:${sel?.id}` || e.to === `${sel?.kind}:${sel?.id}` || sel?.kind === 'd')
               return <path key={i} d={curve(e.from, e.to)} className={`edge ${isHot ? 'hot' : sel ? 'dim' : ''}`} />

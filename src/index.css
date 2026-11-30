@@ -137,6 +137,9 @@ code { font-family: var(--code); font-size: 0.86em; }
 .graph-wrap { overflow-x: auto; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--coconut); }
 .graph-wrap svg { display: block; width: 100%; height: auto; min-width: 640px; }
 .col-label { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 11px; letter-spacing: 0.12em; fill: var(--ink-2); text-transform: uppercase; }
+.band-even { fill: rgba(224, 165, 38, 0.07); }
+.band-odd { fill: rgba(63, 107, 58, 0.06); }
+.band-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; fill: var(--chilli); }
 .edge { fill: none; stroke: var(--rule); stroke-width: 1.4; transition: stroke 0.2s, opacity 0.2s; }
 .edge.hot { stroke: var(--turmeric); stroke-width: 2.4; }
 .edge.dim { opacity: 0.25; }
