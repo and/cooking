@@ -121,6 +121,42 @@ export const patterns: Pattern[] = [
     slots: { main: ['protein'] },
     credits: ['north'],
   },
+  {
+    id: 'coconutCurry',
+    name: 'Coconut Curry',
+    summary: 'Kerala’s everyday curry: something soft-cooked, a ground coconut paste, then tempering.',
+    pipeline: [t('miseenplace'), t('heat'), slot('main', 'main ingredient', 'Put the {fill} in the pan'), t('vegCook'), t('coconutGrind'), t('keralaTadka'), t('salt')],
+    rules: ['Cook the main ingredient first', 'Simmer gently after the coconut goes in'],
+    slots: { main: ['veg', 'legume'] },
+    credits: ['kerala'],
+  },
+  {
+    id: 'tamarindCurry',
+    name: 'Tamarind Curry',
+    summary: 'Sour, thin curries like sambar and rasam: tamarind, spices, tempering.',
+    pipeline: [t('miseenplace'), t('heat'), slot('main', 'main ingredient', 'Put the {fill} in the pot'), t('tamarind'), t('vegCook'), t('keralaTadka'), t('finishing')],
+    rules: ['Cook out the raw tamarind first', 'Temper at the end'],
+    slots: { main: ['veg', 'legume'] },
+    credits: ['kerala'],
+  },
+  {
+    id: 'coconutMilkCurry',
+    name: 'Coconut Milk Curry',
+    summary: 'Mild, white curries (olan, stew): vegetables cooked in thin coconut milk, finished with thick milk and raw oil.',
+    pipeline: [t('miseenplace'), t('heat'), slot('main', 'main ingredient', 'Put the {fill} in the pan'), t('vegCook'), t('coconutMilk'), t('rawOilFinish'), t('salt')],
+    rules: ['Thin milk to cook, thick milk to finish', 'Never boil after the thick milk'],
+    slots: { main: ['veg'] },
+    credits: ['kerala'],
+  },
+  {
+    id: 'roastCoconutCurry',
+    name: 'Roasted Coconut Curry',
+    summary: 'Dark, rich curries (theeyal, kadala): coconut roasted brown and ground, then simmered with the main ingredient.',
+    pipeline: [t('miseenplace'), t('heat'), t('roastCoconut'), t('keralaTadka'), slot('main', 'main ingredient', 'Add the {fill} to the tempering and stir'), t('liquid'), t('salt')],
+    rules: ['Roast slowly; never let it burn', 'Grind the roasted coconut smooth'],
+    slots: { main: ['veg', 'legume'] },
+    credits: ['kerala'],
+  },
 ]
 
 export const patternById = Object.fromEntries(patterns.map((p) => [p.id, p]))

@@ -29,6 +29,7 @@ export const equipment: Equipment[] = [
   { id: 'chaklaBelan', name: 'Rolling board and pin (chakla-belan)', why: 'A thin pin and a round board make it easy to roll evenly.', without: 'Any rolling pin on a clean counter, or a smooth round bottle.' },
   { id: 'tawa', name: 'Tawa or flat pan', why: 'A hot, flat, heavy surface cooks chapatis fast and evenly.', without: 'A heavy flat frying pan.' },
   { id: 'tongs', name: 'Tongs (optional, for puffing)', why: 'To hold the chapati over the flame so it puffs up.', without: 'Press the edges gently with a folded cloth while it’s on the tawa.' },
+  { id: 'grinder', name: 'Mixer grinder or blender (small jar)', why: 'Grinds coconut and spices into a paste in seconds.', without: 'Pound it in a mortar and pestle, or use desiccated coconut soaked in a little hot water.' },
   { id: 'blender', name: 'Blender or mixer grinder', why: 'Grinds soaked rice and coconut into a smooth batter.', without: 'Ready-made appam batter, sold in many shops.' },
   { id: 'appachatti', name: 'Appachatti, or a small non-stick wok with a lid', why: 'The curved shape lets you swirl batter up the sides for thin, lacy edges.', without: 'A small non-stick kadai with a lid: the edges will be less lacy, but it works.' },
   { id: 'puttuMaker', name: 'Puttu maker (puttu kutti)', why: 'Steam rises up through the tube and cooks the layers of flour and coconut.', without: 'A steamer with a small steel cup or tumbler, or an idli steamer: press the layers in, steam, and tip out.' },

@@ -1,7 +1,4 @@
-import { useState } from 'react'
 import type { KnownDishProps, Nav } from '../App'
-import { CuisinePicker } from '../CuisinePicker'
-import { cuisineById } from '../data/cuisines'
 import { KnownToggle } from '../KnownDish'
 import { dishById, groupById } from '../data/dishes'
 import { patternById } from '../data/patterns'
@@ -10,11 +7,9 @@ import { Gloss } from '../Gloss'
 import { shortTime } from '../time'
 import { getActivePath, blockers, dishStatus, itemDishes, itemDone, stageOpen, type CookLog } from '../progress'
 
-const LABEL = { cooked: 'cooked', next: 'up next', open: 'open', locked: 'locked', known: 'already known' }
+const LABEL = { cooked: 'cooked', next: 'up next', open: 'open', locked: '🔒 locked', known: 'already known' }
 
-export function PathView({ logs, cooked, learned, nav, knownDishes, toggleKnownDish, cuisineIds, setCuisineIds }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav; cuisineIds: string[]; setCuisineIds: (ids: string[]) => void } & KnownDishProps) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(cuisineIds)
+export function PathView({ logs, cooked, learned, nav, knownDishes, toggleKnownDish }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav } & KnownDishProps) {
   const path = getActivePath()
   return (
     <>
@@ -22,20 +17,9 @@ export function PathView({ logs, cooked, learned, nav, knownDishes, toggleKnownD
         <div>
           <h2>The path, beginner to confident.</h2>
           <p>
-            {path.length} stages. A stage opens once you have cooked every dish in the stage before it. You can still open a locked
+            {path.length} stages. A stage opens once you have cooked every recipe in the stage before it. You can still open a locked
             lesson to read ahead.
           </p>
-          <p className="your-cuisines">
-            Your cuisines: <b>{cuisineIds.map((id) => cuisineById[id]?.name).filter(Boolean).join(', ') || 'none'}</b>{' '}
-            <button className="credit-chip" onClick={() => { setDraft(cuisineIds); setEditing(!editing) }}>{editing ? 'close' : 'change'}</button>
-          </p>
-          {editing && (
-            <div className="card cuisine-edit">
-              <CuisinePicker value={draft} onChange={setDraft} />
-              <button className="btn primary" disabled={!draft.length} onClick={() => { setCuisineIds(draft); setEditing(false) }}>Save</button>
-              <span className="kv"> Your cooked dishes and progress are kept.</span>
-            </div>
-          )}
         </div>
       </div>
       <ol className="path">
@@ -80,9 +64,9 @@ export function PathView({ logs, cooked, learned, nav, knownDishes, toggleKnownD
                   )
                 })}
                 {s.dishes.length === 0 && (
-                  <button className={`dish-card ${open ? 'open' : 'locked'}`} onClick={() => nav('fix')}>
+                  <button className={`dish-card ${open ? 'open' : 'locked'}`} onClick={() => nav('troubleshooting')}>
                     <span className="status mono">guide</span>
-                    <b>Fix it guide</b>
+                    <b>Troubleshooting guide</b>
                     <small>Every “what went wrong” in one place.</small>
                   </button>
                 )}

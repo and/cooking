@@ -2,10 +2,13 @@ import { useState } from 'react'
 import type { Nav } from '../App'
 import { shortTime } from '../time'
 import { fridgeItems, fridgeMatch, STAPLES } from '../engine'
+import { dietAllows } from '../progress'
 
 export function FridgeView({ nav }: { nav: Nav }) {
   const [have, setHave] = useState<Set<string>>(new Set(['cabbage', 'coconut', 'egg', 'carrot']))
-  const r = fridgeMatch(have)
+  const all = fridgeMatch(have)
+  // Leave out dishes your diet excludes (e.g. egg dishes for vegetarians).
+  const r = { ...all, ready: all.ready.filter((d) => dietAllows(d.id)), almost: all.almost.filter((a) => dietAllows(a.dish.id)) }
   const toggle = (i: string) => { const n = new Set(have); if (n.has(i)) n.delete(i); else n.add(i); setHave(n) }
 
   return (
@@ -14,7 +17,7 @@ export function FridgeView({ nav }: { nav: Nav }) {
         <div>
           <h2>Open the fridge. Fill the slots.</h2>
           <p>
-            Pro means you don’t need a recipe. Patterns have open slots, so any vegetable that fits a slot becomes a dish,
+            Pro means you don’t need a recipe. Patterns have open slots, so any vegetable that fits a slot becomes a recipe,
             even one nobody wrote down. (Assumed always in stock: {STAPLES.join(', ')}, spices, oil.)
           </p>
         </div>

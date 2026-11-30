@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { dishById, dishes, groupById, stages } from './data/dishes'
 import { equipmentById } from './data/equipment'
+import { foods, matchesGoal, perServing, recipeGrams } from './data/nutrition'
 import { glossary } from './data/glossary'
 import { techniques } from './data/techniques'
 import { resolve, stepsFor, techniquesFor } from './engine'
-import { doneSet, pathFor, setActivePath, learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
+import { dietAllows, doneSet, pathFor, pathTotals, setActivePath, learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
 
 const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
 
@@ -165,6 +166,68 @@ describe('cuisines', () => {
     setActivePath(pathFor(['north']))
     expect(upNext(new Set(['plainDal', 'whiteRice']))?.id).toBe('dalTadka')
     expect(upNext(new Set(['plainDal', 'whiteRice', 'dalTadka']))?.id).toBe('chapati')
+    setActivePath(stages)
+  })
+})
+
+describe('diet', () => {
+  it('vegetarian leaves out egg dishes; foundations and the rest stay', () => {
+    const veg = pathFor(['kerala', 'north'], 'veg').flatMap((s) => s.dishes)
+    expect(veg).not.toContain('eggRoast')
+    expect(veg).not.toContain('eggBhurji')
+    expect(veg).toContain('tofuBhurji')
+    expect(veg).toContain('plainDal')
+  })
+  it('vegetarian + egg keeps egg dishes', () => {
+    expect(pathFor(['kerala', 'north'], 'egg').flatMap((s) => s.dishes)).toContain('eggRoast')
+  })
+  it('dietAllows checks ingredients', () => {
+    expect(dietAllows('eggRoast', 'veg')).toBe(false)
+    expect(dietAllows('eggRoast', 'egg')).toBe(true)
+    expect(dietAllows('avial', 'veg')).toBe(true)
+  })
+})
+
+describe('nutrition', () => {
+  it('every recipe has ingredient weights, and every food exists', () => {
+    for (const d of dishes) {
+      expect(recipeGrams[d.id], d.id).toBeTruthy()
+      for (const [food] of recipeGrams[d.id]) expect(foods[food], `${d.id}: ${food}`).toBeTruthy()
+    }
+  })
+  it('every recipe says what one person’s portion looks like', () => {
+    for (const d of dishes) expect(d.portion?.length, d.id).toBeGreaterThan(3)
+  })
+  it('per-serving numbers are in a sane range', () => {
+    for (const d of dishes) {
+      const n = perServing(d.id)!
+      expect(n.kcal, d.id).toBeGreaterThan(20)
+      expect(n.kcal, d.id).toBeLessThan(900)
+      // calories roughly match the macros (4/4/9 kcal per g)
+      const fromMacros = n.protein * 4 + n.carbs * 4 + n.fat * 9
+      expect(Math.abs(fromMacros - n.kcal) / n.kcal, d.id).toBeLessThan(0.2)
+    }
+  })
+  it('dal is a protein source; plain rice is not', () => {
+    expect(perServing('plainDal')!.protein).toBeGreaterThanOrEqual(10)
+    expect(perServing('whiteRice')!.protein).toBeLessThan(5)
+  })
+  it('can filter by time, protein and fiber', () => {
+    const hits = dishes.filter((d) => matchesGoal(perServing(d.id)!, d.time.total, { maxMinutes: 30, minProtein: 10, minFiber: 5 })).map((d) => d.id)
+    expect(hits).toContain('plainDal')
+    expect(hits).not.toContain('rajma')
+  })
+})
+
+describe('path totals', () => {
+  it('counts only recipes and techniques on your path; rice counts once', () => {
+    setActivePath(pathFor(['kerala'], 'egg'))
+    const t = pathTotals(new Set(['plainDal', 'basmatiRice', 'mattaRice']), new Set(['heat', 'tadkaThatIsNotReal']))
+    const items = pathFor(['kerala'], 'egg').flatMap((s) => s.dishes)
+    expect(t.recipesTotal).toBe(items.length)
+    expect(t.recipesDone).toBe(2)
+    expect(t.techniquesDone).toBe(1)
+    expect(t.techniquesTotal).toBeLessThan(techniques.length)
     setActivePath(stages)
   })
 })

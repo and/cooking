@@ -9,7 +9,7 @@
   --turmeric-soft: #f7e3b0;
   --leaf: #3f6b3a;
   --leaf-soft: #dbe7cf;
-  --chilli: #c2412d;
+  --chilli: #b03626; /* darkened to pass WCAG AA (4.5:1) on every background */
   --chilli-soft: #f4d6cc;
   --coconut: #fffaf0;
   --display: 'Young Serif', Georgia, serif;
@@ -150,7 +150,8 @@ code { font-family: var(--code); font-size: 0.86em; }
 .node.unlocked rect { fill: var(--leaf-soft); stroke: var(--leaf); }
 .node.unlocked.full rect { fill: var(--leaf); }
 .node.unlocked.full text { fill: var(--coconut); }
-.node.dim { opacity: 0.35; }
+.node.dim rect { stroke: var(--rule); }
+.node.dim text { fill: var(--ink-2); } /* dimmed but still readable (7:1) */
 .node.sel rect { stroke-width: 3; }
 .node .meter { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 11px; }
 
@@ -298,7 +299,7 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 
 .path { list-style: none; padding: 0; margin: 0; }
 .path-stage { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 2px solid var(--ink); }
-.path-stage.locked .path-head { opacity: 0.55; }
+.path-stage.locked .path-head h3 { color: var(--ink-2); } /* locked: shown by the 🔒, not by fading */
 .path-head .n { font-size: 0.75rem; color: var(--chilli); }
 .path-head h3 { font-size: 1.4rem; margin: 2px 0 4px; }
 .path-head p { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
@@ -316,7 +317,7 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 .dish-card.cooked .status { color: var(--leaf); }
 .dish-card.next { background: var(--turmeric); box-shadow: 3px 3px 0 var(--ink); }
 .dish-card.next .status, .dish-card.next small { color: var(--ink); }
-.dish-card.locked { border-style: dashed; opacity: 0.7; }
+.dish-card.locked { border-style: dashed; border-color: var(--ink-2); background: var(--paper); }
 .dish-card .blocked { color: var(--chilli); }
 
 .term {
@@ -453,11 +454,34 @@ button.dish-card { padding: 12px 14px; display: grid; }
 .cuisine small { color: var(--ink-2); font-size: 0.85rem; }
 .cuisine.on { border-color: var(--leaf); background: var(--leaf-soft); }
 label.cuisine { cursor: pointer; }
-.cuisine.soon { opacity: 0.75; border-style: dashed; padding-left: 42px; }
+.cuisine.soon { border-style: dashed; border-color: var(--ink-2); padding-left: 42px; }
 .cuisine.soon em { font-style: normal; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--chilli); }
 .cuisine.soon a { font-size: 0.82rem; }
-.your-cuisines { margin-top: 10px; }
+.your-cuisines { margin: 10px 0 0; }
+.diets { border: 0; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
+.diets legend { font-weight: 700; margin-bottom: 6px; }
+.diet { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 12px; background: var(--paper); cursor: pointer; }
+.diet input { width: 18px; height: 18px; accent-color: var(--leaf); margin-top: 2px; flex: none; }
+.diet span { display: grid; gap: 1px; }
+.diet small { color: var(--ink-2); font-size: 0.85rem; }
+.diet.on { border-color: var(--leaf); background: var(--leaf-soft); }
+.diet.soon { border-style: dashed; border-color: var(--ink-2); cursor: default; }
+.diet.soon em { font-style: normal; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--chilli); }
+.masthead .your-cuisines { font-size: 0.95rem; color: var(--ink-2); }
+.masthead .cuisine-edit { position: relative; z-index: 6; }
 .cuisine-edit { margin: 8px 0 4px; max-width: 640px; }
+
+/* Links on the yellow "up next" card: dark ink, not grey (grey on yellow fails contrast) */
+.dish-card.next .btn.known-btn.small, .next-card .known-btn, .dish-card.next .credit-chip { color: var(--ink); }
+
+/* Nutrition */
+.nutrition { margin: 8px 0 0; font-size: 0.92rem; }
+.nutrition summary { cursor: pointer; list-style: none; }
+.nutrition summary::-webkit-details-marker { display: none; }
+.nutrition summary::before { content: '▸ '; color: var(--ink-2); }
+.nutrition[open] summary::before { content: '▾ '; }
+.nutrition .n-kcal { font-weight: 700; }
+.nutrition p { margin: 6px 0 0 16px; color: var(--ink-2); max-width: 70ch; }
 
 /* Serve with */
 .serve-with { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 14px; font-size: 0.92rem; }

@@ -12,7 +12,7 @@ export function FixView() {
     <>
       <div className="lede">
         <div>
-          <h2>Fix it: symptom → cause → fix.</h2>
+          <h2>Troubleshooting: symptom → cause → fix.</h2>
           <p>Debugging for the kitchen. Describe what went wrong (“bitter”, “watery”, “flat”) and find the likely cause.</p>
         </div>
       </div>

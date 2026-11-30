@@ -1,6 +1,6 @@
 # Cooking for Techies
 
-Learn Kerala and North Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, specialised into **dishes**. Vegetarian + egg. Tofu instead of paneer.
+Learn Indian home cooking the way you learned to code: small reusable **techniques**, combined into **patterns**, specialised into **recipes**. Pick the cuisines you want (Kerala and North Indian live, more coming). Vegetarian and egg.
 
 **App:** https://and.github.io/cooking/
 
@@ -17,8 +17,8 @@ It works offline after the first visit. Your progress is stored on your device o
 |---|---|---|
 | function | **Technique**: learn once, reuse everywhere | Kerala tempering, onion bhuna |
 | abstract class | **Pattern**: a pipeline of techniques with open slots | Thoran = tempering → *vegetable* → salt late → coconut → dry finish |
-| subclass | **Dish**: a pattern with its slots filled and some steps swapped or overridden | `class CabbageThoran extends Thoran` |
-| instance | **Cook log**: one real time you cooked it, with its own score and one thing to fix | Tuesday's `new CabbageThoran()`: "too watery, salt later" |
+| subclass | **Recipe**: a pattern with its slots filled and some steps swapped or overridden | `class CabbageThoran extends Thoran` |
+| instance | **Dish**: the food you actually made, one time, with your notes: a score and one thing to fix | Tuesday's `new CabbageThoran()`: "too watery, salt later" |
 
 Dishes are built by **composition, not deep inheritance**. Egg roast is a masala-curry pattern with Kerala tempering swapped in, so it belongs to two families at once. One technique learned (onion bhuna) unlocks both Kerala egg roast and North Indian curries.
 
@@ -40,8 +40,8 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 
 ## What's in the app
 
-- **Choose your cuisines**: on first visit, pick what to learn. North Indian (Punjabi) and Kerala are live; South Indian tiffin, Hyderabadi & Andhra, Gujarati, Bengali, Maharashtrian and Rajasthani are coming soon ("Ask for this" opens a GitHub issue). Foundations are shared; each cuisine is its own track. Change it any time on the Path page.
-- **Already know a dish?** Mark it "I already know this dish": it counts as done and unlocks the next steps. Undo any time.
+- **Choose your cuisines**: on first visit, pick what to learn. North Indian (Punjabi) and Kerala are live; South Indian tiffin, Hyderabadi & Andhra, Gujarati, Bengali, Maharashtrian and Rajasthani are coming soon ("Ask for this" opens a GitHub issue). Foundations are shared; each cuisine is its own track. Pick a diet too (vegetarian, or vegetarian + egg). Change both any time from the header.
+- **Already know a recipe?** Tap "I can already cook this": it counts as done and unlocks the next steps. Undo any time.
 - **Cookware**: every dish lists what to get out; tap an item for why you need it and what to use if you don't have one.
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
 - **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
@@ -49,10 +49,10 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 - **Measuring pictures**: on first visit the app asks whether pictures help you. If yes, every cup, teaspoon and tablespoon amount gets a drawing: the cup or spoon split into equal parts with the right number filled (¼ cup = 4 parts, 1 filled). A switch in each lesson turns it on or off.
 - **Real progress**: a technique counts as learned only once you've cooked a dish that uses it (or you tick "I already know this" on the skill map).
 - **Skill map**: see how techniques feed patterns and dishes.
-- **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.
+- **Recipes**: each recipe as inherited, swapped, slot and override blocks, with a code view.
 - **Fridge**: tick ingredients and get dishes, including new ones improvised from pattern slots.
-- **Fix it**: a searchable symptom → cause → fix table ("bitter", "watery", "flat").
-- **Words**: an appendix with search and A–Z: plain-English meanings for every kitchen or non-English word. In the app these words are underlined: tap to see the meaning.
+- **Troubleshooting**: a searchable symptom → cause → fix table ("bitter", "watery", "flat").
+- **Appendix**: search and A–Z, plain-English meanings for every kitchen or non-English word. In the app these words are underlined: tap to see the meaning.
 - **Credits**: where every idea comes from.
 
 All recipes are **drafts**: general versions, not any one family's or district's recipe. Corrections are welcome. Please open an issue.

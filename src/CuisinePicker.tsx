@@ -1,4 +1,5 @@
-import { cuisines } from './data/cuisines'
+import { useState } from 'react'
+import { cuisineById, cuisines, dietById, diets } from './data/cuisines'
 
 const REQUEST_URL = 'https://github.com/and/cooking/issues/new?title='
 
@@ -25,6 +26,48 @@ export function CuisinePicker({ value, onChange }: { value: string[]; onChange: 
             </span>
           </div>
         ),
+      )}
+    </div>
+  )
+}
+
+/** Vegetarian or vegetarian + egg; other diets shown as coming soon. */
+export function DietPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  return (
+    <fieldset className="diets">
+      <legend>What do you eat?</legend>
+      {diets.map((d) => (
+        <label key={d.id} className={`diet ${d.status === 'soon' ? 'soon' : ''} ${value === d.id ? 'on' : ''}`}>
+          <input type="radio" name="diet" value={d.id} checked={value === d.id} disabled={d.status === 'soon'} onChange={() => onChange(d.id)} />
+          <span>
+            <b>{d.name}</b>{d.status === 'soon' && <em> coming soon</em>}
+            <small>{d.note}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** "Learning: Kerala · Vegetarian + egg · change", with the picker opening in place. Shown in the header on every page. */
+export function CuisineSwitcher({ value, diet, onChange, label = 'Your cuisines' }: { value: string[]; diet: string; onChange: (ids: string[], diet: string) => void; label?: string }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const [draftDiet, setDraftDiet] = useState(diet)
+  const names = value.map((id) => cuisineById[id]?.name).filter(Boolean).join(', ') || 'none'
+  return (
+    <div className="cuisine-switcher">
+      <p className="your-cuisines">
+        {label}: <b>{names}</b> · <b>{dietById[diet]?.name ?? diet}</b>{' '}
+        <button className="credit-chip" aria-expanded={editing} onClick={() => { setDraft(value); setDraftDiet(diet); setEditing(!editing) }}>{editing ? 'close' : 'change'}</button>
+      </p>
+      {editing && (
+        <div className="card cuisine-edit">
+          <CuisinePicker value={draft} onChange={setDraft} />
+          <DietPicker value={draftDiet} onChange={setDraftDiet} />
+          <button className="btn primary" disabled={!draft.length} onClick={() => { onChange(draft, draftDiet); setEditing(false) }}>Save</button>
+          <span className="kv"> The dishes you’ve made and your progress are kept.</span>
+        </div>
       )}
     </div>
   )

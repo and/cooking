@@ -5,6 +5,7 @@ import { liveCuisines } from './data/cuisines'
 import { doneSet, learnedSet, migrateOldLogs, pathFor, setActivePath, type CookLog } from './progress'
 import { useStored } from './store'
 import { Welcome } from './Welcome'
+import { CuisineSwitcher } from './CuisinePicker'
 import { ClassesView } from './views/Classes'
 import { CreditsView } from './views/Credits'
 import { FixView } from './views/Fix'
@@ -19,10 +20,10 @@ const TABS = [
   { id: 'today', label: 'Today' },
   { id: 'path', label: 'Path' },
   { id: 'map', label: 'Skill map' },
-  { id: 'classes', label: 'Dish classes' },
+  { id: 'recipes', label: 'Recipes' },
   { id: 'fridge', label: 'Fridge' },
-  { id: 'fix', label: 'Fix it' },
-  { id: 'words', label: 'Words' },
+  { id: 'troubleshooting', label: 'Troubleshooting' },
+  { id: 'appendix', label: 'Appendix' },
   { id: 'credits', label: 'Credits' },
 ] as const
 type Tab = (typeof TABS)[number]['id'] | 'cook'
@@ -31,7 +32,7 @@ export type GoCredit = (id: string) => void
 /** keepScroll: stay where you are (e.g. switching rice type), instead of jumping to the top. */
 export type Nav = (tab: string, arg?: string, opts?: { keepScroll?: boolean }) => void
 
-/** Dishes marked "I already know this". */
+/** Recipes marked "I can already cook this". */
 export interface KnownDishProps {
   knownDishes: string[]
   toggleKnownDish: (id: string) => void
@@ -56,6 +57,12 @@ function readHash(): { tab: Tab; arg?: string } {
   if (h === 'cook' && arg && dishById[arg]) return { tab: 'cook', arg }
   // Old prototype link: the lesson tab became a full lesson for cabbage thoran.
   if (h === 'lesson') return { tab: 'cook', arg: 'cabbageThoran' }
+  // Old link: the Words tab was renamed Appendix.
+  if (h === 'words') return { tab: 'appendix' }
+  // Old link: the Recipe classes tab was renamed Recipes.
+  if (h === 'classes') return { tab: 'recipes', arg }
+  // Old link: the Fix it tab was renamed Troubleshooting.
+  if (h === 'fix') return { tab: 'troubleshooting' }
   const t = TABS.find((x) => x.id === h)?.id
   return { tab: t ?? 'today', arg }
 }
@@ -69,10 +76,12 @@ export default function App() {
   const [visual, setVisual] = useStored<boolean | null>('visual', null)
   // Cuisines to learn: null = not asked yet. Sets which dishes are on your path.
   const [cuisineIds, setCuisineIds] = useStored<string[] | null>('cuisines', null)
-  const path = useMemo(() => pathFor(cuisineIds ?? liveCuisines.map((c) => c.id)), [cuisineIds])
-  setActivePath(path)
+  // Diet: 'veg' or 'egg' (vegetarian + egg). Defaults to egg so nothing is hidden before you choose.
+  const [diet, setDiet] = useStored<string>('diet', 'egg')
+  const path = useMemo(() => pathFor(cuisineIds ?? liveCuisines.map((c) => c.id), diet), [cuisineIds, diet])
+  setActivePath(path, diet)
 
-  // Dishes you could already cook before using the app: count as done, no cook log needed.
+  // Recipes you could already cook before using the app: count as done, no notes needed.
   const [knownDishes, setKnownDishes] = useStored<string[]>('knownDishes', [])
   const toggleKnownDish = (id: string) => setKnownDishes(knownDishes.includes(id) ? knownDishes.filter((x) => x !== id) : [...knownDishes, id])
   const cooked = useMemo(() => doneSet(logs, knownDishes), [logs, knownDishes])
@@ -120,7 +129,7 @@ export default function App() {
   return (
     <div className="shell">
       {(visual === null || cuisineIds === null) && (
-        <Welcome askCuisines={cuisineIds === null} askVisual={visual === null} onCuisines={setCuisineIds} onVisual={setVisual} />
+        <Welcome askCuisines={cuisineIds === null} askVisual={visual === null} onCuisines={(ids, d) => { setCuisineIds(ids); setDiet(d) }} onVisual={setVisual} />
       )}
       <header className="masthead">
         <div>
@@ -128,15 +137,16 @@ export default function App() {
             <button className="home" onClick={() => nav('today')}>Cooking for <em>Techies</em></button>
           </h1>
           <p>
-            Kerala and North Indian home cooking, taught the way you learned to code: small reusable techniques, patterns,
-            then dishes. Veg + egg. Tofu, not paneer.
+            Indian home cooking, taught the way you learned to code: small reusable techniques, combined into patterns,
+            then recipes.
           </p>
+          {cuisineIds !== null && <CuisineSwitcher value={cuisineIds} diet={diet} onChange={(ids, d) => { setCuisineIds(ids); setDiet(d) }} label="Learning" />}
         </div>
         <div className="stamp" aria-hidden="true">
           <span>technique</span><b>function</b>
           <span>pattern</span><b>class</b>
-          <span>dish</span><b>subclass</b>
-          <span>cook log</span><i>instance</i>
+          <span>recipe</span><b>subclass</b>
+          <span>dish you made</span><i>instance</i>
         </div>
       </header>
 
@@ -150,16 +160,16 @@ export default function App() {
 
       <main key={tab + (arg ?? '')} className="view">
         {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} />}
-        {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} cuisineIds={cuisineIds ?? []} setCuisineIds={setCuisineIds} />}
+        {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} />}
         {tab === 'cook' && arg && (
           <LessonView dish={dishById[arg]} {...knownProps} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
             onSave={(l) => setLogs([...logs, l])} />
         )}
         {tab === 'map' && <MapView learned={learned} known={known} toggle={toggleKnown} goCredit={goCredit} nav={nav} />}
-        {tab === 'classes' && <ClassesView goCredit={goCredit} nav={nav} />}
+        {tab === 'recipes' && <ClassesView goCredit={goCredit} nav={nav} />}
         {tab === 'fridge' && <FridgeView nav={nav} />}
-        {tab === 'fix' && <FixView />}
-        {tab === 'words' && <WordsView />}
+        {tab === 'troubleshooting' && <FixView />}
+        {tab === 'appendix' && <WordsView />}
         {tab === 'credits' && <CreditsView flash={flash ?? arg ?? null} />}
       </main>
 

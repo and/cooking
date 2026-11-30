@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Cooking for Techies',
         short_name: 'Cooking',
-        description: 'Learn Kerala and North Indian home cooking as techniques, patterns and dishes.',
+        description: 'Learn Indian home cooking as techniques, patterns and recipes. Pick your cuisines.',
         start_url: '/cooking/#today',
         scope: '/cooking/',
         display: 'standalone',

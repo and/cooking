@@ -1,17 +1,17 @@
 import type { KnownDishProps, Nav } from '../App'
 import { KnownToggle } from '../KnownDish'
-import { dishById, dishes, groupById } from '../data/dishes'
-import { techniques } from '../data/techniques'
+import { dishById, groupById } from '../data/dishes'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
 import { ServeWith } from './Lesson'
 import { longTime, shortTime } from '../time'
-import { getActivePath, itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
+import { getActivePath, pathTotals, itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
 
 export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnownDish }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav } & KnownDishProps) {
   const next = upNext(cooked)
   const again = cookAgain(logs).slice(0, 3)
   const path = getActivePath()
+  const totals = pathTotals(cooked, learned)
   const openStages = path.filter((s) => stageOpen(s.n, cooked)).length
   const recent = [...logs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 
@@ -21,7 +21,7 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
         <div>
           <h2>{logs.length === 0 ? 'Start here.' : 'What to cook today.'}</h2>
           <p>
-            One dish at a time. Each lesson teaches a few techniques, checks you understood them, walks you through cooking,
+            One recipe at a time. Each lesson teaches a few techniques, checks you understood them, walks you through cooking,
             then asks for one thing to fix next time. A technique counts as learned once you have actually cooked it.
           </p>
         </div>
@@ -48,7 +48,7 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
         ) : (
           <div className="card next-card">
             <span className="mono kicker">PATH COMPLETE</span>
-            <h3>You’ve cooked every dish.</h3>
+            <h3>You’ve cooked every recipe.</h3>
             <p>Now cook them again, fix one thing each time, and try improvising in the Fridge.</p>
             <button className="btn primary big" onClick={() => nav('fridge')}>Open the fridge →</button>
           </div>
@@ -56,10 +56,10 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
 
         <div className="card">
           <span className="mono kicker">PROGRESS</span>
-          <Meter label="Dishes cooked" value={cooked.size} total={dishes.length} />
-          <Meter label="Techniques learned" value={learned.size} total={techniques.length} />
+          <Meter label="Recipes cooked" value={totals.recipesDone} total={totals.recipesTotal} />
+          <Meter label="Techniques learned" value={totals.techniquesDone} total={totals.techniquesTotal} />
           <Meter label="Stages open" value={openStages} total={path.length} />
-          <p className="kv" style={{ marginBottom: 0 }}>{logs.length} cook{logs.length === 1 ? '' : 's'} logged.</p>
+          <p className="kv" style={{ marginBottom: 0 }}>{logs.length} dish{logs.length === 1 ? '' : 'es'} made so far.</p>
         </div>
       </div>
 
@@ -80,7 +80,7 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
 
       {recent.length > 0 && (
         <>
-          <h3 className="section-title">Recent cooks</h3>
+          <h3 className="section-title">Dishes you’ve made</h3>
           <ul className="recent">
             {recent.map((l, i) => (
               <li key={i}>

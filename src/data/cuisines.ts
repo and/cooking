@@ -21,5 +21,23 @@ export const cuisines: Cuisine[] = [
   { id: 'rajasthani', name: 'Rajasthani', status: 'soon', examples: 'Dal baati, gatte ki sabzi, ker sangri', regions: [] },
 ]
 
+export interface Diet {
+  id: string
+  name: string
+  status: 'live' | 'soon'
+  note: string
+}
+
+export const diets: Diet[] = [
+  { id: 'veg', name: 'Vegetarian', status: 'live', note: 'No meat, fish or eggs. Dairy (curd, ghee) is used.' },
+  { id: 'egg', name: 'Vegetarian + egg', status: 'live', note: 'Adds egg dishes like egg roast and egg bhurji.' },
+  { id: 'vegan', name: 'Vegan', status: 'soon', note: 'No dairy: needs swaps for curd and ghee.' },
+  { id: 'nonveg', name: 'Non-vegetarian', status: 'soon', note: 'Chicken, fish and meat dishes.' },
+]
+export const dietById = Object.fromEntries(diets.map((d) => [d.id, d]))
+
+/** A dish is an egg dish if eggs are one of its ingredients. */
+export const isEggDish = (ingredients: string[]) => ingredients.includes('egg')
+
 export const liveCuisines = cuisines.filter((c) => c.status === 'live')
 export const cuisineById = Object.fromEntries(cuisines.map((c) => [c.id, c]))

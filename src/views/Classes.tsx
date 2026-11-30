@@ -21,7 +21,7 @@ export function ClassesView({ goCredit, nav }: { goCredit: GoCredit; nav: Nav })
     <>
       <div className="lede">
         <div>
-          <h2>Every dish is a subclass of a pattern.</h2>
+          <h2>Every recipe is a subclass of a pattern.</h2>
           <p>
             Pick a dish. Plain blocks are inherited from its pattern, green blocks are slots it fills, yellow blocks are
             techniques swapped in, and red notes are overrides. Try <b>egg roast</b>: a North Indian masala-curry pattern
@@ -105,7 +105,7 @@ function CodeView({ dish }: { dish: Dish }) {
   lines.push(<>  pipeline = [{p.pipeline.map((s, i) => <span key={i}>{i > 0 && ', '}{'technique' in s ? s.technique : <span className="n">slot({S(s.slot)})</span>}</span>)}]</>)
   lines.push(<>{'}'}</>)
   lines.push(<> </>)
-  lines.push(<>{C('dish = subclass: fills the slots, swaps or overrides steps')}</>)
+  lines.push(<>{C('recipe = subclass: fills the slots, swaps or overrides steps')}</>)
   lines.push(<>{K('class')} {sub} {K('extends')} {base} {'{'}</>)
   for (const [k, v] of Object.entries(dish.fills)) lines.push(<>  {k} = {S(v)}</>)
   if (dish.prep?.length) lines.push(<>  prep = [{dish.prep.map((x) => S(x)).reduce<ReactNode[]>((a, b, i) => (i ? [...a, ', ', b] : [b]), [])}]</>)
@@ -113,7 +113,7 @@ function CodeView({ dish }: { dish: Dish }) {
   for (const [k, v] of Object.entries(dish.overrides ?? {})) lines.push(<>  {C('override')}{'\n'}  {k} = {S(v)}</>)
   lines.push(<>{'}'}</>)
   lines.push(<> </>)
-  lines.push(<>{C('each time you cook = a new instance, saved as a cook log')}</>)
+  lines.push(<>{C('the dish you make each time = a new instance, with your notes on how it went')}</>)
   lines.push(<>{K('const')} tuesday = {K('new')} {sub}({'{'} servings: <span className="n">2</span> {'}'})</>)
   lines.push(<>tuesday.score = {'{'} taste: <span className="n">4</span>, texture: <span className="n">3</span> {'}'}</>)
   lines.push(<>tuesday.fixNext = {S('…')}</>)

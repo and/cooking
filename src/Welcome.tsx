@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CuisinePicker } from './CuisinePicker'
+import { CuisinePicker, DietPicker } from './CuisinePicker'
 import { liveCuisines } from './data/cuisines'
 import { MeasurePreview } from './Measure'
 
@@ -10,10 +10,11 @@ import { MeasurePreview } from './Measure'
 export function Welcome({ askCuisines, askVisual, onCuisines, onVisual }: {
   askCuisines: boolean
   askVisual: boolean
-  onCuisines: (ids: string[]) => void
+  onCuisines: (ids: string[], diet: string) => void
   onVisual: (visual: boolean) => void
 }) {
   const [picked, setPicked] = useState<string[]>(liveCuisines.map((c) => c.id))
+  const [diet, setDiet] = useState('egg')
   const step = askCuisines ? 'cuisines' : 'visual'
   const total = Number(askCuisines) + Number(askVisual)
   return (
@@ -23,10 +24,11 @@ export function Welcome({ askCuisines, askVisual, onCuisines, onVisual }: {
         {step === 'cuisines' ? (
           <>
             <h2 id="welcome-title">What do you want to learn to cook?</h2>
-            <p>Pick one or more. Everyone starts with the same foundations (dal, rice, heat, salt); then each cuisine you pick becomes its own track. You can change this later on the Path page.</p>
+            <p>Pick one or more. Everyone starts with the same foundations (dal, rice, heat, salt); then each cuisine you pick becomes its own track. You can change this any time from the top of the page.</p>
             <CuisinePicker value={picked} onChange={setPicked} />
+            <DietPicker value={diet} onChange={setDiet} />
             <div className="welcome-actions">
-              <button className="btn primary big" disabled={!picked.length} onClick={() => onCuisines(picked)}>Continue →</button>
+              <button className="btn primary big" disabled={!picked.length} onClick={() => onCuisines(picked, diet)}>Continue →</button>
             </div>
           </>
         ) : (

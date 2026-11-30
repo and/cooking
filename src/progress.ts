@@ -1,7 +1,7 @@
 import { dishById, groupById, stages } from './data/dishes'
 import { techniqueById } from './data/techniques'
 import type { Dish, Question, Stage } from './data/types'
-import { cuisines } from './data/cuisines'
+import { cuisines, isEggDish } from './data/cuisines'
 import { techniquesFor } from './engine'
 
 export interface CookLog {
@@ -37,18 +37,26 @@ export function doneSet(logs: CookLog[], knownDishes: string[]): Set<string> {
 let activePath: Stage[] = stages
 
 /** Stages for the chosen cuisines: other cuisines' dishes are left out, empty stages dropped, then renumbered. */
-export function pathFor(cuisineIds: string[]): Stage[] {
+export function pathFor(cuisineIds: string[], diet = 'egg'): Stage[] {
   const regions = new Set(['Everyday', ...cuisines.filter((c) => cuisineIds.includes(c.id)).flatMap((c) => c.regions)])
-  const keep = (item: string) => itemDishes(item).some((d) => regions.has(dishById[d].region))
+  const keep = (item: string) => itemDishes(item).some((d) => regions.has(dishById[d].region) && dietAllows(d, diet))
   const out = stages
     .map((s) => ({ ...s, dishes: s.dishes.filter(keep) }))
     .filter((s) => s.dishes.length > 0 || s.n === stages[stages.length - 1].n)
   return out.map((s, i) => ({ ...s, n: i + 1 }))
 }
 
-/** Set by the app from the user's chosen cuisines. Everything below reads the active path. */
-export function setActivePath(path: Stage[]) {
+let activeDiet = 'egg'
+
+/** Does the diet allow this dish? Vegetarian leaves out egg dishes. */
+export function dietAllows(dishId: string, diet = activeDiet): boolean {
+  return diet !== 'veg' || !isEggDish(dishById[dishId]?.ingredients ?? [])
+}
+
+/** Set by the app from the user's chosen cuisines and diet. Everything below reads the active path. */
+export function setActivePath(path: Stage[], diet = 'egg') {
   activePath = path
+  activeDiet = diet
 }
 export const getActivePath = () => activePath
 
@@ -161,4 +169,19 @@ export function learningOrder() {
       }
   const list = (m: Map<string, number>) => [...m].map(([id, stage]) => ({ id, stage }))
   return { techniques: list(t), patterns: list(p), dishes: list(d) }
+}
+
+/**
+ * Progress on your path only (your cuisines and diet). Rice counts once, whichever kind you cook.
+ * Techniques count only those your path teaches.
+ */
+export function pathTotals(cooked: Set<string>, learned: Set<string>) {
+  const items = activePath.flatMap((s) => s.dishes)
+  const techs = learningOrder().techniques.map((t) => t.id)
+  return {
+    recipesDone: items.filter((i) => itemDone(i, cooked)).length,
+    recipesTotal: items.length,
+    techniquesDone: techs.filter((t) => learned.has(t)).length,
+    techniquesTotal: techs.length,
+  }
 }

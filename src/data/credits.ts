@@ -33,7 +33,7 @@ export const credits: Credit[] = [
     who: 'BIG BANG! Spices',
     work: 'The Curry Map™ Recipe Vault',
     url: 'https://www.bigbangspices.co.uk/products/the-curry-map-12-recipe-vault',
-    note: 'Every curry follows the same stages; you score each attempt and improve one thing. Our lesson Log screen is built on this idea.',
+    note: 'Every curry follows the same stages; you score each attempt and improve one thing. Our “How did it go?” step is built on this idea.',
   },
   {
     id: 'duolingo',
@@ -55,14 +55,14 @@ export const credits: Credit[] = [
     concept: 'Favour composition over inheritance',
     who: 'Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides',
     work: 'Design Patterns: Elements of Reusable Object-Oriented Software (1994)',
-    note: 'Why our dishes are pipelines of techniques, not a deep class tree.',
+    note: 'Why our recipes are pipelines of techniques, not a deep class tree.',
   },
   {
     id: 'ericsson',
     concept: 'Deliberate practice: focused attempts with feedback, one weakness at a time',
     who: 'K. Anders Ericsson (with Ralf Krampe and Clemens Tesch-Römer; later Robert Pool)',
     work: 'The Role of Deliberate Practice in the Acquisition of Expert Performance (1993); Peak (2016)',
-    note: 'The “fix one thing next time” note in every cook log.',
+    note: 'The “fix one thing next time” note after every dish you make.',
   },
   {
     id: 'skilltree',
@@ -91,6 +91,22 @@ export const credits: Credit[] = [
     who: 'Home cooks of North India',
     work: 'Traditional North Indian home cooking',
     note: 'Collective tradition. Tofu in place of paneer is this project’s own personal choice, not a traditional rule.',
+  },
+  {
+    id: 'usda',
+    concept: 'Typical nutrition values for ingredients',
+    who: 'U.S. Department of Agriculture',
+    work: 'FoodData Central',
+    url: 'https://fdc.nal.usda.gov/',
+    note: 'Our approximate per-serving calories, protein, carbs, fat, fiber, iron and calcium are worked out from rounded typical ingredient values like these.',
+  },
+  {
+    id: 'ifct',
+    concept: 'Nutrition values for Indian ingredients',
+    who: 'ICMR – National Institute of Nutrition, Hyderabad',
+    work: 'Indian Food Composition Tables (IFCT 2017)',
+    url: 'https://www.nin.res.in/',
+    note: 'The reference for Indian foods such as dals, millets and regional vegetables.',
   },
   {
     id: 'popularity',

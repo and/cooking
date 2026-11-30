@@ -38,7 +38,7 @@ export function WordsView() {
         <input className="search" type="search" placeholder="Search a word or meaning: hing, rice, sour…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search words" />
         {!needle && (
           <nav className="az" aria-label="Jump to letter">
-            {letters.map((l) => <a key={l} href={`#words`} onClick={(e) => { e.preventDefault(); document.getElementById(`letter-${l}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{l}</a>)}
+            {letters.map((l) => <a key={l} href={`#appendix`} onClick={(e) => { e.preventDefault(); document.getElementById(`letter-${l}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{l}</a>)}
           </nav>
         )}
         <p className="kv" aria-live="polite">{needle ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : `${sorted.length} words`}</p>

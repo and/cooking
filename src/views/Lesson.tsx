@@ -8,17 +8,18 @@ import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
 import { resolve, stepsFor, techniquesFor } from '../engine'
 import { MeasureVisual } from '../Measure'
+import { perServing } from '../data/nutrition'
 import { scaleAmount } from '../scale'
 import { useStored } from '../store'
 import { Gloss } from '../Gloss'
 import { formatMinutes, longTime, shortTime } from '../time'
-import { itemDishes, itemDone, itemName, blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
+import { dietAllows, itemDishes, itemDone, itemName, blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
 
 const PHASES = [
   { id: 'learn', label: 'Learn', hint: 'why + how' },
   { id: 'check', label: 'Check', hint: 'quick questions' },
   { id: 'cook', label: 'Cook', hint: 'steps + timers' },
-  { id: 'log', label: 'Log', hint: 'score, fix one thing' },
+  { id: 'log', label: 'How did it go?', hint: 'score, fix one thing' },
 ] as const
 type Phase = (typeof PHASES)[number]['id']
 
@@ -39,6 +40,8 @@ interface Props extends KnownDishProps {
 export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual, knownDishes, toggleKnownDish }: Props) {
   // Freeze what you knew when the lesson started, so the lesson doesn't reshuffle after you save.
   const [knewBefore] = useState(() => new Set(learned))
+  // How many people you're cooking for. Remembered across lessons; starts at 1. Drives amounts and nutrition totals.
+  const [servings, setServings] = useStored<number>('servings', 1)
   const [phase, setPhase] = useState<Phase>('learn')
   const [done, setDone] = useState<Set<Phase>>(new Set())
   const last = lastLog(logs, dish.id)
@@ -55,14 +58,15 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
     <>
       <div className="lede">
         <div>
-          <span className={`pill ${regionClass(dish.region)}`}>{dish.region}{stage ? ` · stage ${stage.n}` : ' · not in your cuisines'}</span>{' '}
+          <span className={`pill ${regionClass(dish.region)}`}>{dish.region}{stage ? ` · stage ${stage.n}` : ' · not on your path'}</span>{' '}
           {dish.draft && <span className="draft">draft recipe</span>}
           <h2 style={{ marginTop: 10 }}>{dish.name}</h2>
           <p>
             <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
-            <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
+            <button className="credit-chip" onClick={() => nav('recipes', dish.id)}>see it as a class</button>
           </p>
           <div className="lesson-known"><KnownToggle dishId={dish.id} logs={logs} knownDishes={knownDishes} toggleKnownDish={toggleKnownDish} /></div>
+          <NutritionLine dish={dish} servings={servings} goCredit={goCredit} />
           <p className="dish-time">
             <span>{longTime(dish)}</span>
             {dish.time.ahead && <span className="ahead">Plan ahead: {dish.time.ahead}</span>}
@@ -75,7 +79,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
 
       {status === 'locked' && (
         <div className="lasttime" role="note" style={{ borderColor: 'var(--ink-2)', background: 'var(--paper-2)' }}>
-          <b>Reading ahead.</b> This lesson builds on dishes you haven’t cooked yet:{' '}
+          <b>Reading ahead.</b> This lesson builds on recipes you haven’t cooked yet:{' '}
           {blockers(dish, cooked).slice(0, 3).map((b) => b.name).join(', ')}. Go ahead if you like.
         </div>
       )}
@@ -94,7 +98,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
         ))}
       </div>
 
-      {phase === 'learn' && <Learn dish={dish} knew={knewBefore} visual={visual} setVisual={setVisual} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
+      {phase === 'learn' && <Learn dish={dish} servings={servings} setServings={setServings} knew={knewBefore} visual={visual} setVisual={setVisual} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
       {phase === 'check' && <Check dish={dish} knew={knewBefore} onNext={() => next('check', 'cook')} />}
       {phase === 'cook' && <Cook dish={dish} onNext={() => next('cook', 'log')} />}
       {phase === 'log' && (
@@ -105,9 +109,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
   )
 }
 
-function Learn({ dish, knew, onNext, goCredit, visual, setVisual }: { dish: Dish; knew: Set<string>; onNext: () => void; goCredit: GoCredit; visual: boolean; setVisual: (v: boolean) => void }) {
-  // Remembered across lessons; starts at 1.
-  const [servings, setServings] = useStored<number>('servings', 1)
+function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, setVisual }: { dish: Dish; servings: number; setServings: (n: number | ((prev: number) => number)) => void; knew: Set<string>; onNext: () => void; goCredit: GoCredit; visual: boolean; setVisual: (v: boolean) => void }) {
   const ids = techniquesFor(dish)
   const fresh = ids.filter((t) => !knew.has(t))
   const old = ids.filter((t) => knew.has(t))
@@ -133,9 +135,9 @@ function Learn({ dish, knew, onNext, goCredit, visual, setVisual }: { dish: Dish
           <h3>You’ll need</h3>
           <div className="servings" role="group" aria-label="Number of people">
             <span>for</span>
-            <button className="step-btn" onClick={() => setServings(Math.max(1, servings - 1))} disabled={servings <= 1} aria-label="Fewer people">−</button>
+            <button className="step-btn" onClick={() => setServings((n) => Math.max(1, n - 1))} disabled={servings <= 1} aria-label="Fewer people">−</button>
             <b aria-live="polite">{servings}</b>
-            <button className="step-btn" onClick={() => setServings(Math.min(12, servings + 1))} disabled={servings >= 12} aria-label="More people">+</button>
+            <button className="step-btn" onClick={() => setServings((n) => Math.min(12, n + 1))} disabled={servings >= 12} aria-label="More people">+</button>
             <span>{servings === 1 ? 'person' : 'people'}</span>
           </div>
           <label className="switch">
@@ -246,7 +248,7 @@ function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
       <div>
         <Timer presets={dish.timers} />
         <p className="kv">{checked.size}/{steps.length} steps done</p>
-        <button className="btn primary big" style={{ width: '100%' }} onClick={onNext}>Cooked it → Log</button>
+        <button className="btn primary big" style={{ width: '100%' }} onClick={onNext}>Cooked it → How did it go?</button>
       </div>
     </div>
   )
@@ -333,7 +335,7 @@ function LogForm({ dish, logs, knew, nav, goCredit, onSave }: { dish: Dish; logs
     const nextDish = upNext(cookedSet(after))
     return (
       <div className="card done-card" style={{ maxWidth: 720 }}>
-        <span className="mono kicker">LOGGED</span>
+        <span className="mono kicker">SAVED</span>
         <h3>Nice. {dish.name} cooked.</h3>
         {gained.length > 0 && <p>Learned: <b>{gained.map((t) => techniqueById[t].name).join(', ')}</b>.</p>}
         {saved.fixNext && <p>Next time you open this lesson, it will remind you: “{saved.fixNext}”.</p>}
@@ -356,15 +358,15 @@ function LogForm({ dish, logs, knew, nav, goCredit, onSave }: { dish: Dish; logs
       {row('signs', 'Hit the “done” signs?')}
       <label htmlFor="fix" style={{ display: 'block', margin: '14px 0 6px', fontWeight: 700 }}>One thing to fix next time</label>
       <textarea id="fix" placeholder="e.g. salt went in too early, it got watery" value={v.fixNext} onChange={(e) => setV({ ...v, fixNext: e.target.value })} />
-      <p className="kv">Not sure what went wrong? The <button className="credit-chip" onClick={() => nav('fix')}>Fix it guide</button> lists symptoms and causes.</p>
+      <p className="kv">Not sure what went wrong? The <button className="credit-chip" onClick={() => nav('troubleshooting')}>Troubleshooting guide</button> lists symptoms and causes.</p>
       <button className="btn primary big" onClick={() => {
         const l = { ...v, dishId: dish.id, date: new Date().toISOString() }
         onSave(l)
         setSaved(l)
-      }}>Save log</button>
+      }}>Save</button>
       {mine.length > 0 && (
         <div className="history">
-          <b>Your history with this dish</b>
+          <b>Dishes you’ve made from this recipe</b>
           <ul>{[...mine].reverse().map((l, i) => <li key={i}>{new Date(l.date).toLocaleDateString()}: taste {l.taste}, texture {l.texture}. {l.fixNext}</li>)}</ul>
         </div>
       )}
@@ -378,7 +380,7 @@ export function ServeWith({ dish, cooked, nav }: { dish: Dish; cooked: Set<strin
   return (
     <p className="serve-with">
       <span>Serve with</span>
-      {dish.serveWith.map((id) => {
+      {dish.serveWith.filter((id) => itemDishes(id).some((v) => dietAllows(v))).map((id) => {
         // An entry can be a group ("rice"): open the variant you've cooked, or the default.
         const variants = itemDishes(id)
         const target = variants.find((v) => cooked.has(v)) ?? variants[0]
@@ -413,5 +415,26 @@ function VariantPicker({ dish, cooked, nav }: { dish: Dish; cooked: Set<string>;
         })}
       </div>
     </div>
+  )
+}
+
+/** Approximate nutrition per serving, worked out from the ingredients. */
+function NutritionLine({ dish, servings, goCredit }: { dish: Dish; servings: number; goCredit: GoCredit }) {
+  const n = perServing(dish.id)
+  if (!n) return null
+  return (
+    <details className="nutrition">
+      <summary>
+        <span className="kv">Per person · {dish.portion}:</span>{' '}
+        <span className="n-kcal">{n.kcal} kcal</span> · <b>{n.protein} g</b> protein · {n.carbs} g carbs · {n.fat} g fat · <b>{n.fiber} g</b> fiber
+        {servings > 1 && <span className="kv"> · cooking for {servings}: {n.kcal * servings} kcal, {n.protein * servings} g protein in total</span>}
+      </summary>
+      <p>
+        Also iron {n.iron} mg and calcium {n.calcium} mg per person. Approximate: worked out from typical values for the
+        ingredients (spices and salt left out), for this recipe alone, so add the rice or chapati you serve it with. Real
+        values vary with brands and how much you serve.{' '}
+        <CreditChip ids={['usda', 'ifct']} go={goCredit} />
+      </p>
+    </details>
   )
 }

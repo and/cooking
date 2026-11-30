@@ -6,55 +6,25 @@ import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
 import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
 import { getActivePath, learningOrder } from '../progress'
+import { COL, mapEdges, mapLayout } from '../mapGraph'
 
-const ROW = 36
-const TOP = 40
-const BAND_HEAD = 26
-const BAND_GAP = 12
-const COL = { t: { x: 16, w: 210 }, p: { x: 300, w: 170 }, d: { x: 548, w: 200 } }
 
 type Sel = { kind: 't' | 'p' | 'd'; id: string } | null
 
 const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
 
 export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Set<string>; known: string[]; toggle: (id: string) => void; goCredit: GoCredit; nav: Nav }) {
-  const [sel, setSel] = useState<Sel>({ kind: 't', id: 'bhuna' })
+  // Start on onion browning if your path teaches it (it shows reuse best), else the first technique.
+  const [sel, setSel] = useState<Sel>(() => {
+    const order = learningOrder().techniques.map((t) => t.id)
+    return { kind: 't', id: order.includes('bhuna') ? 'bhuna' : order[0] }
+  })
 
-  // Lay the map out by learning sequence: one horizontal band per stage, and inside a band
-  // each column lists what is new in that stage, in the order you meet it.
-  const layout = useMemo(() => {
-    const order = learningOrder()
-    const m: Record<string, { x: number; y: number; w: number }> = {}
-    const bands: { n: number; title: string; y: number; h: number }[] = []
-    let y = TOP
-    for (const st of getActivePath()) {
-      const ts = order.techniques.filter((x) => x.stage === st.n)
-      const ps = order.patterns.filter((x) => x.stage === st.n)
-      const ds = order.dishes.filter((x) => x.stage === st.n)
-      const rows = Math.max(ts.length, ps.length, ds.length)
-      if (!rows) continue
-      const top = y
-      y += BAND_HEAD
-      ts.forEach((x, i) => (m['t:' + x.id] = { ...COL.t, y: y + i * ROW }))
-      ps.forEach((x, i) => (m['p:' + x.id] = { ...COL.p, y: y + i * ROW }))
-      ds.forEach((x, i) => (m['d:' + x.id] = { ...COL.d, y: y + i * ROW }))
-      y += rows * ROW + BAND_GAP
-      bands.push({ n: st.n, title: st.title, y: top, h: y - top - BAND_GAP / 2 })
-    }
-    return { pos: m, bands, height: y + 4, dishOrder: order.dishes.map((x) => dishById[x.id]) }
-  }, [])
+  const layout = useMemo(() => mapLayout(), [])
   const { pos, bands } = layout
   const orderedDishes = layout.dishOrder
 
-  const edges = useMemo(() => {
-    const e: { from: string; to: string }[] = []
-    for (const p of patterns) for (const t of new Set(patternTechniques(p))) e.push({ from: 't:' + t, to: 'p:' + p.id })
-    for (const d of dishes) {
-      e.push({ from: 'p:' + d.pattern, to: 'd:' + d.id })
-      for (const t of [...Object.values(d.swaps ?? {}), ...(d.prep ?? [])]) e.push({ from: 't:' + t, to: 'd:' + d.id })
-    }
-    return e
-  }, [])
+  const edges = useMemo(() => mapEdges(pos), [pos])
 
   // What's connected to the selection
   const hot = useMemo(() => {
@@ -83,33 +53,34 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
     const mx = (x1 + x2) / 2
     return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`
   }
-  const unlockedCount = dishes.filter((d) => progress(d, learned).unlocked).length
+  // Count only recipes on your path (your cuisines and diet).
+  const unlockedCount = orderedDishes.filter((d) => progress(d, learned).unlocked).length
 
   return (
     <>
       <div className="lede">
         <div>
-          <h2>Learn a technique once. Watch it unlock dishes.</h2>
+          <h2>Learn a technique once. Watch it unlock recipes.</h2>
           <p>
             Read it top to bottom: each band is a stage, and each column shows what’s new in that stage, in the order you
-            learn it. Techniques turn yellow once you cook a dish that uses them; a dish turns green when you know every
+            learn it. Techniques turn yellow once you cook a recipe that uses them; a recipe turns green when you know every
             technique it needs. Tap <b>Browning onions slowly</b>: one skill feeds Kerala egg roast <i>and</i> North Indian curries.
           </p>
         </div>
         <div className="card" style={{ textAlign: 'center', padding: '10px 18px' }}>
           <div className="mono" style={{ fontSize: '2rem', fontWeight: 600 }}>
-            {unlockedCount}/{dishes.length}
+            {unlockedCount}/{orderedDishes.length}
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>dishes unlocked</div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>recipes unlocked</div>
         </div>
       </div>
 
       <div className="map-layout">
         <div className="graph-wrap">
-          <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and dishes">
+          <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and recipes">
             <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
             <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
-            <text className="col-label" x={COL.d.x} y={26}>Dishes · subclasses</text>
+            <text className="col-label" x={COL.d.x} y={26}>Recipes · subclasses</text>
             {bands.map((b, i) => (
               <g key={b.n} className="band">
                 <rect x={4} y={b.y} width={756} height={b.h} rx={8} className={i % 2 ? 'band-odd' : 'band-even'} />
@@ -120,7 +91,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
               const isHot = hot.has(e.from) && hot.has(e.to) && (e.from === `${sel?.kind}:${sel?.id}` || e.to === `${sel?.kind}:${sel?.id}` || sel?.kind === 'd')
               return <path key={i} d={curve(e.from, e.to)} className={`edge ${isHot ? 'hot' : sel ? 'dim' : ''}`} />
             })}
-            {techniques.map((t) => {
+            {techniques.filter((t) => pos['t:' + t.id]).map((t) => {
               const p = pos['t:' + t.id]
               const cls = ['node', learned.has(t.id) && 'learned', sel?.kind === 't' && sel.id === t.id && 'sel', sel && !hot.has('t:' + t.id) && 'dim']
               return (
@@ -133,7 +104,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
                 </g>
               )
             })}
-            {patterns.map((pt) => {
+            {patterns.filter((pt) => pos['p:' + pt.id]).map((pt) => {
               const p = pos['p:' + pt.id]
               const cls = ['node', sel?.kind === 'p' && sel.id === pt.id && 'sel', sel && !hot.has('p:' + pt.id) && 'dim']
               return (
@@ -202,7 +173,7 @@ function Detail({ sel, learned, known, toggle, goCredit, select, nav }: { sel: S
         <p style={{ margin: 0 }}><Gloss>{t.why}</Gloss></p>
         <div className="donewhen"><b>Done when</b><Gloss>{t.doneWhen}</Gloss></div>
         <p className="kv" style={{ marginTop: 12 }}>
-          Used by <b>{users.length}</b> dish{users.length === 1 ? '' : 'es'}: {users.map((d) => d.name).join(', ') || '—'}
+          Used by <b>{users.length}</b> recipe{users.length === 1 ? '' : 's'}: {users.map((d) => d.name).join(', ') || '—'}
         </p>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {learned.has(t.id) && !known.includes(t.id) ? (
