@@ -1,27 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { CreditChip, type GoCredit, type KnownDishProps, type Nav } from '../App'
 import { KnownToggle } from '../KnownDish'
 import { dishById, groupById } from '../data/dishes'
 import { equipmentById } from '../data/equipment'
+import { MEASURES_NOTE } from '../data/measures'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
-import { resolve, stepsFor, techniquesFor } from '../engine'
+import { cookSteps, stepsFor, techniquesFor } from '../engine'
+import { FeedbackLink } from '../FeedbackLink'
+import { MealBuilder } from '../MealBuilder'
+import { PhotoFigure } from '../PhotoFigure'
+import { PrintableRecipe, RecipeActions } from '../RecipeActions'
 import { MeasureVisual } from '../Measure'
 import { perServing } from '../data/nutrition'
 import { scaleAmount } from '../scale'
+import { questionsOptional, startPhase as pickStart, stepsDoneAtStart } from '../lessonStart'
+import { PHASES, type Phase } from '../phases'
 import { useStored } from '../store'
+import { useTimers } from '../timersContext'
+import { formatClock, remaining, status, timerId } from '../timers'
 import { Gloss } from '../Gloss'
 import { formatMinutes, longTime, shortTime } from '../time'
 import { dietAllows, itemDishes, itemDone, itemName, blockers, cookedSet, dishStatus, lastLog, learnedSet, lessonQuestions, stageOf, upNext, type CookLog } from '../progress'
 
-const PHASES = [
-  { id: 'learn', label: 'Learn', hint: 'why + how' },
-  { id: 'check', label: 'Check', hint: 'quick questions' },
-  { id: 'cook', label: 'Cook', hint: 'steps + timers' },
-  { id: 'log', label: 'How did it go?', hint: 'score, fix one thing' },
-] as const
-type Phase = (typeof PHASES)[number]['id']
 
 const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
 
@@ -35,15 +37,19 @@ interface Props extends KnownDishProps {
   onSave: (l: CookLog) => void
   visual: boolean
   setVisual: (v: boolean) => void
+  /** Open on this step instead of Learn (e.g. from a timer). */
+  startPhase?: Phase
 }
 
-export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual, knownDishes, toggleKnownDish }: Props) {
+export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual, knownDishes, toggleKnownDish, startPhase }: Props) {
   // Freeze what you knew when the lesson started, so the lesson doesn't reshuffle after you save.
   const [knewBefore] = useState(() => new Set(learned))
   // How many people you're cooking for. Remembered across lessons; starts at 1. Drives amounts and nutrition totals.
   const [servings, setServings] = useStored<number>('servings', 1)
-  const [phase, setPhase] = useState<Phase>('learn')
-  const [done, setDone] = useState<Set<Phase>>(new Set())
+  // Cooked it before (or marked it known)? Open on Cook, with the questions optional.
+  const [seen] = useState(() => cooked.has(dish.id))
+  const [phase, setPhase] = useState<Phase>(() => pickStart(startPhase, seen))
+  const [done, setDone] = useState<Set<Phase>>(() => new Set(stepsDoneAtStart(pickStart(startPhase, seen), seen)))
   const last = lastLog(logs, dish.id)
   const status = dishStatus(dish, cooked)
   const stage = stageOf(dish.id)
@@ -59,19 +65,27 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
       <div className="lede">
         <div>
           <span className={`pill ${regionClass(dish.region)}`}>{dish.region}{stage ? ` · stage ${stage.n}` : ' · not on your path'}</span>{' '}
-          {dish.draft && <span className="draft">draft recipe</span>}
-          <h2 style={{ marginTop: 10 }}>{dish.name}</h2>
+          {dish.reviewed ? (
+            <span className="reviewed" title={dish.reviewed.notes}>✓ Reviewed by {dish.reviewed.by} · {dish.reviewed.date}</span>
+          ) : (
+            dish.draft && <span className="draft">Draft: not yet checked by a cook</span>
+          )}
+          <h2 style={{ marginTop: 10 }}>{dish.name}{dish.localName && <span className="local-name" lang={dish.localName.lang}> · {dish.localName.text}</span>}</h2>
           <p>
             <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
             <button className="credit-chip" onClick={() => nav('recipes', dish.id)}>see it as a class</button>
           </p>
           <div className="lesson-known"><KnownToggle dishId={dish.id} logs={logs} knownDishes={knownDishes} toggleKnownDish={toggleKnownDish} /></div>
+          <FeedbackLink dish={dish} phase={phase} />
+          <RecipeActions dish={dish} servings={servings} />
+          <PhotoFigure photo={dish.photo} />
           <NutritionLine dish={dish} servings={servings} goCredit={goCredit} />
           <p className="dish-time">
             <span>{longTime(dish)}</span>
             {dish.time.ahead && <span className="ahead">Plan ahead: {dish.time.ahead}</span>}
           </p>
           <ServeWith dish={dish} cooked={cooked} nav={nav} />
+          <MealBuilder key={dish.id} dish={dish} cooked={cooked} servings={servings} nav={nav} />
           <VariantPicker dish={dish} cooked={cooked} nav={nav} />
         </div>
         <button className="btn ghost" onClick={() => nav('path')}>← Path</button>
@@ -89,6 +103,8 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
         </div>
       )}
 
+      <PrintableRecipe dish={dish} servings={servings} />
+
       <div className="lesson-steps">
         {PHASES.map((p, i) => (
           <button key={p.id} aria-current={phase === p.id ? 'step' : undefined} className={done.has(p.id) ? 'done' : ''} onClick={() => setPhase(p.id)}>
@@ -99,7 +115,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
       </div>
 
       {phase === 'learn' && <Learn dish={dish} servings={servings} setServings={setServings} knew={knewBefore} visual={visual} setVisual={setVisual} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
-      {phase === 'check' && <Check dish={dish} knew={knewBefore} onNext={() => next('check', 'cook')} />}
+      {phase === 'check' && <Check dish={dish} knew={knewBefore} optional={questionsOptional(seen)} onNext={() => next('check', 'cook')} />}
       {phase === 'cook' && <Cook dish={dish} onNext={() => next('cook', 'log')} />}
       {phase === 'log' && (
         <LogForm dish={dish} logs={logs} knew={knewBefore} nav={nav} goCredit={goCredit}
@@ -124,6 +140,7 @@ function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, se
         <ol className="mini-steps">{stepsFor(dish, id).map((s) => <li key={s}><Gloss>{s}</Gloss></li>)}</ol>
         {note && <p className="for-dish">For {dish.name.toLowerCase()}: <Gloss>{note}</Gloss></p>}
         <div className="donewhen"><b>Done when</b><Gloss>{t.doneWhen}</Gloss></div>
+        <PhotoFigure photo={t.photos?.done} caption="What done looks like" />
         <div style={{ marginTop: 8 }}><CreditChip ids={t.credits} go={goCredit} /></div>
       </div>
     )
@@ -144,6 +161,7 @@ function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, se
             <input type="checkbox" checked={visual} onChange={(e) => setVisual(e.target.checked)} />
             <span>Pictures of cups and spoons</span>
           </label>
+          <p className="measures-note"><Gloss>{MEASURES_NOTE}</Gloss></p>
           <ul className={visual ? 'with-pictures' : ''}>
             {dish.amounts.map((a) => {
               const line = scaleAmount(a, servings)
@@ -160,6 +178,7 @@ function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, se
                     <summary><Gloss>{e.name}</Gloss></summary>
                     <p><b>Why:</b> <Gloss>{e.why}</Gloss></p>
                     <p><b>Don’t have one?</b> <Gloss>{e.without}</Gloss></p>
+                    {dish.equipmentNotes?.[id] && <p><b>For {dish.name.toLowerCase()}:</b> <Gloss>{dish.equipmentNotes[id]}</Gloss></p>}
                   </details>
                 </li>
               )
@@ -174,7 +193,7 @@ function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, se
             </>
           )}
           {old.length > 0 && (
-            <details className="known" open={fresh.length === 0}>
+            <details className="known-techniques" open={fresh.length === 0}>
               <summary>You already know {old.length} of these techniques: {old.map((t) => techniqueById[t].name).join(', ')}</summary>
               <div className="learn-grid" style={{ marginTop: 12 }}>{old.map(card)}</div>
             </details>
@@ -186,7 +205,7 @@ function Learn({ dish, servings, setServings, knew, onNext, goCredit, visual, se
   )
 }
 
-function Check({ dish, knew, onNext }: { dish: Dish; knew: Set<string>; onNext: () => void }) {
+function Check({ dish, knew, optional, onNext }: { dish: Dish; knew: Set<string>; optional: boolean; onNext: () => void }) {
   const [qs] = useState(() => lessonQuestions(dish, knew))
   const [picked, setPicked] = useState<(number | null)[]>(qs.map(() => null))
   const allRight = picked.every((p, i) => p === qs[i].question.right)
@@ -208,21 +227,13 @@ function Check({ dish, knew, onNext }: { dish: Dish; knew: Set<string>; onNext: 
         </div>
       ))}
       <button className="btn primary big" disabled={!allRight} onClick={onNext}>Go cook →</button>
+      {optional && <button className="btn ghost" onClick={onNext}>Skip questions</button>}
     </div>
   )
 }
 
 function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
-  const steps = resolve(dish).flatMap((s) => {
-    if (s.kind === 'slot') return [{ text: s.does, note: '', head: '' }]
-    const t = techniqueById[s.technique]
-    const own = stepsFor(dish, s.technique)
-    return own.map((text, i) => ({
-      text,
-      head: i === 0 ? t.name : '',
-      note: i === own.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '',
-    }))
-  })
+  const steps = cookSteps(dish)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   return (
     <div className="cook-layout">
@@ -246,72 +257,46 @@ function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
       </ol>
       </div>
       <div>
-        <Timer presets={dish.timers} />
+        <TimerCard dish={dish} />
         <p className="kv">{checked.size}/{steps.length} steps done</p>
         <button className="btn primary big" style={{ width: '100%' }} onClick={onNext}>Cooked it → How did it go?</button>
+        <FeedbackLink dish={dish} phase="cook" label="Something unclear in these steps?" />
       </div>
     </div>
   )
 }
 
-function beep() {
-  try {
-    const ctx = new AudioContext()
-    for (let i = 0; i < 3; i++) {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.frequency.value = 880
-      o.connect(g).connect(ctx.destination)
-      g.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.4)
-      o.start(ctx.currentTime + i * 0.4)
-      o.stop(ctx.currentTime + i * 0.4 + 0.25)
-    }
-    navigator.vibrate?.([300, 150, 300])
-  } catch { /* sound not available */ }
-}
-
-function Timer({ presets }: { presets: { label: string; min: number }[] }) {
-  const [label, setLabel] = useState(presets[0]?.label ?? 'Timer')
-  const [left, setLeft] = useState((presets[0]?.min ?? 5) * 60)
-  const [running, setRunning] = useState(false)
-  const lock = useRef<WakeLockSentinel | null>(null)
-
-  useEffect(() => {
-    if (!running) return
-    const end = Date.now() + left * 1000
-    const t = setInterval(() => {
-      const l = Math.max(0, Math.round((end - Date.now()) / 1000))
-      setLeft(l)
-      if (l === 0) { setRunning(false); beep() }
-    }, 250)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running])
-
-  // Keep the screen on while cooking, where the browser allows it.
-  useEffect(() => {
-    if (running && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then((l) => (lock.current = l)).catch(() => {})
-    return () => { lock.current?.release().catch(() => {}); lock.current = null }
-  }, [running])
-
-  const mm = String(Math.floor(left / 60)).padStart(2, '0')
-  const ss = String(left % 60).padStart(2, '0')
+/** This recipe's timers. They live in the shared provider, so they keep running if you leave this step. */
+function TimerCard({ dish }: { dish: Dish }) {
+  const { timers, now, start, pause, remove } = useTimers()
+  const rows = [...dish.timers, { label: '1 minute', min: 1 }]
   return (
     <div className="card timer">
-      <div className="mono kicker">{label.toUpperCase()}</div>
-      <div className={`face ${left === 0 ? 'ring' : ''}`} aria-live="polite">{mm}:{ss}</div>
-      <div className="row">
-        <button className="btn primary" onClick={() => setRunning(!running)} disabled={left === 0}>{running ? 'Pause' : 'Start'}</button>
-      </div>
-      <div className="row">
-        {presets.map((p) => (
-          <button key={p.label} className={`btn small ${p.label === label ? 'on' : ''}`} onClick={() => { setRunning(false); setLabel(p.label); setLeft(p.min * 60) }}>
-            {p.label} · {p.min}m
-          </button>
-        ))}
-        <button className="btn small" onClick={() => { setRunning(false); setLabel('1 minute'); setLeft(60) }}>1m</button>
-      </div>
-      <p style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '10px 0 0' }}>Beeps when done. Screen stays on while it runs.</p>
+      <div className="kicker">TIMERS</div>
+      <ul className="timer-list">
+        {rows.map((p) => {
+          const spec = { dishId: dish.id, dishName: dish.name, label: p.label, seconds: p.min * 60 }
+          const t = timers.find((x) => x.id === timerId(dish.id, p.label))
+          const st = t ? status(t, now) : null
+          return (
+            <li key={p.label} className={st ?? 'idle'}>
+              <span className="timer-label">{p.label}</span>
+              <span className={`timer-time ${st === 'done' ? 'ring' : ''}`} aria-live="off">
+                {t ? (st === 'done' ? 'Done!' : formatClock(remaining(t, now))) : formatClock(p.min * 60)}
+              </span>
+              {st === 'running' ? (
+                <button className="btn small" onClick={() => pause(t!.id)}>Pause</button>
+              ) : (
+                <button className="btn small primary" onClick={() => start(spec)}>{st === 'paused' ? 'Resume' : st === 'done' ? 'Again' : 'Start'}</button>
+              )}
+              {t && <button className="timer-x" onClick={() => remove(t.id)} aria-label={`Reset ${p.label}`}>✕</button>}
+            </li>
+          )
+        })}
+      </ul>
+      <p style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '10px 0 0' }}>
+        Timers keep running if you leave this step, and beep when done. Screen stays on while one runs.
+      </p>
     </div>
   )
 }
@@ -343,6 +328,7 @@ function LogForm({ dish, logs, knew, nav, goCredit, onSave }: { dish: Dish; logs
           {nextDish && nextDish.id !== dish.id && <button className="btn primary big" onClick={() => nav('cook', nextDish.id)}>Next: {nextDish.name} →</button>}
           <button className="btn" onClick={() => nav('today')}>Back to Today</button>
         </div>
+        <FeedbackLink dish={dish} phase="log" label="Tell us what was confusing" />
       </div>
     )
   }

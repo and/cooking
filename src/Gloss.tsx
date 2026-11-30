@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { glossary } from './data/glossary'
 
@@ -13,13 +13,18 @@ const RE = new RegExp(`\\b(${words.map(escape).join('|')})\\b`, 'gi')
 export function Term({ word, meaning }: { word: string; meaning: string }) {
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
+  const popId = useId()
   useEffect(() => {
     if (!pos) return
     const close = (e: Event) => { if (e.target !== ref.current) setPos(null) }
+    // Escape closes the explanation and puts focus back on the word.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPos(null); ref.current?.focus() } }
+    document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', close)
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
     return () => {
+      document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', close)
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
@@ -35,12 +40,12 @@ export function Term({ word, meaning }: { word: string; meaning: string }) {
   }
   return (
     <>
-      <button type="button" ref={ref} className="term" aria-expanded={!!pos} onClick={(e) => { e.stopPropagation(); e.preventDefault(); toggle() }}>
+      <button type="button" ref={ref} className="term" aria-expanded={!!pos} aria-describedby={pos ? popId : undefined} onClick={(e) => { e.stopPropagation(); e.preventDefault(); toggle() }}>
         {word}
       </button>
       {/* Rendered at the top of the page so no card or panel can cover it. */}
       {pos && createPortal(
-        <span className="term-pop" role="tooltip" style={pos}><b>{word}</b>: {meaning}</span>,
+        <span className="term-pop" id={popId} role="tooltip" style={pos}><b>{word}</b>: {meaning}</span>,
         document.body,
       )}
     </>

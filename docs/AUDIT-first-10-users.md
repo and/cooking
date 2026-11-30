@@ -6,6 +6,46 @@ This document is a task list for a coding agent. Each task has the problem, the 
 
 ---
 
+## STATUS (2026-11-30): all tasks implemented locally, nothing pushed
+
+`npm test` (217 tests), `npx tsc -b` and `npx oxlint` are clean. Lighthouse on the production build, mobile: **Performance 97 · Accessibility 100 · Best practices 100**.
+
+| Task | Status | Notes |
+|---|---|---|
+| P0-1 Backup and restore | Done | `src/backup.ts`, `src/views/YourData.tsx`; reminder after the 3rd dish. Not backed up: running timers, backup bookkeeping, last-seen version. |
+| P0-2 Timers that survive | Done | `src/timers.ts`, `TimersProvider`, `TimerBar`. Several timers at once; wake lock; sound and vibration; browser notification if allowed and the page is hidden. A timer that ended while the page was closed rings when you reopen. |
+| P0-3 Unlock at half | Done | `neededToOpenNext`, `stageProgress`, `gate` in `src/progress.ts`; Path shows "2 of 4 cooked" and what to cook to open a stage. |
+| P0-4 Feedback | Done, **needs owner** | `FeedbackLink` on lessons, the Cook step, after saving, and the footer. **Set `FEEDBACK_EMAIL` in `src/config.ts`**; until then it offers GitHub and "Copy text" only. |
+| P0-5 Update bar and version | Done | `registerType: 'prompt'`; verified end to end on a production build (open tab on 0.2.1 got the bar when 0.2.2 shipped; Reload switched). Version in the footer. |
+| P0-6 Review tooling | Done, **needs owner** | `#review` page and the "Reviewed by" badge. The owner still has to check the 29 recipes and add `reviewed: { by, date }`. |
+| P1-1 Phone navigation | Done | `MainNav`: Today · Path · Fridge · More. Checked in a 390 px frame. |
+| P1-2 Photos | Infrastructure done, **needs owner photos** | `photo` and `photos.done` fields, `PhotoFigure`, rules in `public/photos/README.md`, tests. No photos yet. |
+| P1-3 Search and filters | Done | On Path: text search (names, ingredients, glossary meanings) + chips. |
+| P1-4 Make it a meal | Done | `src/meal.ts`, `MealBuilder`. |
+| P1-5 Shopping list | Done | `src/shopping.ts`; check-off, Copy, Share. |
+| P1-6 Skip questions on repeats | Done | `src/lessonStart.ts`. |
+| P1-7 Cup and spoon sizes | Done | Note in "You'll need" (always visible, not behind a tap) and a card in the Appendix. |
+| P1-8 katori | Done | Glossary entry + test. (The planned test that checks every word in every amount line against the glossary was not written: it needs a curated list of plain English words. Left for later.) |
+| P1-9 Keyboard and screen readers | Done | Welcome focus trap and Escape = defaults; glossary Escape and `aria-describedby`; cuisine panel Escape; skill map roving tab stop + arrow keys; map `role` fixed (was `img` with focusable children). |
+| P1-10 Pressure cooker note | Done | Generic catalogue text + `equipmentNotes` per recipe. |
+| P1-11 Card height bug | Done | Class renamed to `known-techniques`. |
+| P2 What's new | Done | `src/changelog.ts`. Add an entry for every release. |
+| P2 Print or share a recipe | Done | Print-only layout (not checked on paper) and Share/copy as text. |
+| P2 Local-language names | Field done, **needs owner text** | `localName: { text, lang }` shows beside the title. |
+| P2 "I have 30 minutes" | Done | On Today. |
+| P2 Plan-ahead reminder | Done differently | Downloads a calendar (.ics) reminder for 8 pm. A web page can't ring when it's closed without a server, so the calendar does it. |
+| P2 Empty states | Done | Today ("dishes you make will appear here") and Fridge. |
+| P2 Smoke test | Done differently | `src/walkthrough.test.tsx` (jsdom + Testing Library) runs the first-time journey inside `npm test`. Playwright was not used: it needs a browser download. Revisit if you want real-browser tests in CI. |
+| P2 Performance | Checked | Lighthouse numbers above. |
+
+### Still needs a person
+1. `src/config.ts`: set `FEEDBACK_EMAIL`.
+2. Check the 29 recipes at `#review` (amounts, times, portions, nutrition grams) and mark them reviewed.
+3. Photos (recipes and "done" signs), Malayalam and Hindi names.
+4. Ideas not done: a test that every word in an amount line is in the glossary; a real-browser (Playwright) test in CI; checking the print layout on paper; sync between devices (backup and restore is the only transfer today).
+
+---
+
 ## 0. Read this first (rules for whoever implements this)
 
 **Run it**

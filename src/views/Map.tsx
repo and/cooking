@@ -6,7 +6,7 @@ import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
 import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
 import { getActivePath, learningOrder } from '../progress'
-import { COL, mapEdges, mapLayout } from '../mapGraph'
+import { COL, columnIds, mapEdges, mapLayout, moveInColumn } from '../mapGraph'
 
 
 type Sel = { kind: 't' | 'p' | 'd'; id: string } | null
@@ -22,6 +22,22 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
 
   const layout = useMemo(() => mapLayout(), [])
   const { pos, bands } = layout
+  // Roving tab stop: one stop per column, so Tab doesn't walk through 60 nodes; arrow keys move inside a column.
+  const [tabStop, setTabStop] = useState<Record<string, string>>({})
+  const ti = (key: string) => ((tabStop[key[0]] ?? columnIds(pos, key[0])[0]) === key ? 0 : -1)
+  const onSvgKey = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const key = (e.target as Element).closest('[data-node]')?.getAttribute('data-node')
+    if (!key) return
+    const next = moveInColumn(columnIds(pos, key[0]), key, e.key)
+    if (!next) return
+    e.preventDefault()
+    setTabStop((s) => ({ ...s, [key[0]]: next }))
+    ;(e.currentTarget.querySelector(`[data-node="${next}"]`) as SVGGElement | null)?.focus()
+  }
+  const onSvgFocus = (e: React.FocusEvent<SVGSVGElement>) => {
+    const key = (e.target as Element).closest('[data-node]')?.getAttribute('data-node')
+    if (key) setTabStop((s) => (s[key[0]] === key ? s : { ...s, [key[0]]: key }))
+  }
   const orderedDishes = layout.dishOrder
 
   const edges = useMemo(() => mapEdges(pos), [pos])
@@ -77,7 +93,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
 
       <div className="map-layout">
         <div className="graph-wrap">
-          <svg viewBox={`0 0 764 ${height}`} role="img" aria-label="Dependency graph of techniques, patterns and recipes">
+          <svg viewBox={`0 0 764 ${height}`} role="group" aria-label="Techniques, patterns and recipes. Use the up and down arrow keys to move within a column, and Enter to select." onKeyDown={onSvgKey} onFocus={onSvgFocus}>
             <text className="col-label" x={COL.t.x} y={26}>Techniques · functions</text>
             <text className="col-label" x={COL.p.x} y={26}>Patterns · classes</text>
             <text className="col-label" x={COL.d.x} y={26}>Recipes · subclasses</text>
@@ -96,7 +112,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
               const cls = ['node', learned.has(t.id) && 'learned', sel?.kind === 't' && sel.id === t.id && 'sel', sel && !hot.has('t:' + t.id) && 'dim']
               return (
                 <g key={t.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
-                  onClick={() => setSel({ kind: 't', id: t.id })} tabIndex={0}
+                  onClick={() => setSel({ kind: 't', id: t.id })} tabIndex={ti('t:' + t.id)} data-node={'t:' + t.id}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel({ kind: 't', id: t.id }) } }}
                   role="button" aria-label={`${t.name}${learned.has(t.id) ? ', learned' : ''}`}>
                   <rect width={p.w} height={28} rx={6} />
@@ -109,8 +125,8 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
               const cls = ['node', sel?.kind === 'p' && sel.id === pt.id && 'sel', sel && !hot.has('p:' + pt.id) && 'dim']
               return (
                 <g key={pt.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
-                  onClick={() => setSel({ kind: 'p', id: pt.id })} role="button" tabIndex={0} aria-label={`Pattern ${pt.name}`}
-                  onKeyDown={(e) => e.key === 'Enter' && setSel({ kind: 'p', id: pt.id })}>
+                  onClick={() => setSel({ kind: 'p', id: pt.id })} role="button" tabIndex={ti('p:' + pt.id)} data-node={'p:' + pt.id} aria-label={`Pattern ${pt.name}`}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel({ kind: 'p', id: pt.id }) } }}>
                   <rect width={p.w} height={28} rx={14} style={{ strokeDasharray: '4 3' }} />
                   <text x={12} y={18.5} style={{ fontStyle: 'italic' }}>{pt.name}</text>
                 </g>
@@ -123,9 +139,9 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
                 sel?.kind === 'd' && sel.id === d.id && 'sel', sel && !hot.has('d:' + d.id) && 'dim']
               return (
                 <g key={d.id} className={cls.filter(Boolean).join(' ')} transform={`translate(${p.x},${p.y})`}
-                  onClick={() => setSel({ kind: 'd', id: d.id })} role="button" tabIndex={0}
+                  onClick={() => setSel({ kind: 'd', id: d.id })} role="button" tabIndex={ti('d:' + d.id)} data-node={'d:' + d.id}
                   aria-label={`${d.name}: ${pr.known.length} of ${pr.need.length} techniques known`}
-                  onKeyDown={(e) => e.key === 'Enter' && setSel({ kind: 'd', id: d.id })}>
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel({ kind: 'd', id: d.id }) } }}>
                   <rect width={p.w} height={28} rx={6} />
                   <text x={10} y={18.5}>{d.name}</text>
                   <text x={p.w - 10} y={18.5} textAnchor="end" className="meter">{pr.known.length}/{pr.need.length}</text>

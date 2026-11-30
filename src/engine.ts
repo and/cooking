@@ -34,6 +34,28 @@ export function stepsFor(dish: Dish, techniqueId: string): string[] {
   return dish.steps?.[techniqueId] ?? techniqueById[techniqueId].steps
 }
 
+export interface CookStep {
+  text: string
+  /** The technique's name, on its first step. */
+  head: string
+  /** A note under the last step of a technique (the recipe's own note, or "Done when"). */
+  note: string
+}
+
+/** Every step of a recipe in cooking order: what the Cook screen lists and what a printed recipe prints. */
+export function cookSteps(dish: Dish): CookStep[] {
+  return resolve(dish).flatMap((s) => {
+    if (s.kind === 'slot') return [{ text: s.does, note: '', head: '' }]
+    const t = techniqueById[s.technique]
+    const own = stepsFor(dish, s.technique)
+    return own.map((text, i) => ({
+      text,
+      head: i === 0 ? t.name : '',
+      note: i === own.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '',
+    }))
+  })
+}
+
 export function techniquesFor(dish: Dish): string[] {
   const ids = resolve(dish).flatMap((s) => (s.kind === 'slot' ? [] : [s.technique]))
   return [...new Set(ids)]

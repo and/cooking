@@ -31,6 +31,7 @@ const PAIRS: [string, string, string][] = [
   ['chilli', 'chilli-soft', 'red text on the "last time" note'],
   ['paper', 'ink', 'light text on dark buttons and tabs'],
   ['ink', 'turmeric-soft', 'text on pale yellow boxes'],
+  ['leaf', 'leaf-soft', 'the “Reviewed by” badge'],
 ]
 
 describe('colour contrast (WCAG AA, 4.5:1)', () => {

@@ -5,6 +5,15 @@ import { liveCuisines } from './data/cuisines'
 import { doneSet, learnedSet, migrateOldLogs, pathFor, setActivePath, type CookLog } from './progress'
 import { useStored } from './store'
 import { Welcome } from './Welcome'
+import { MainNav } from './MainNav'
+import { TABS, type TabId } from './tabs'
+import { FeedbackLink } from './FeedbackLink'
+import { useAppUpdate } from './useAppUpdate'
+import { versionLabel } from './update'
+import { YourDataView } from './views/YourData'
+import { ReviewView } from './views/Review'
+import { TimerBar } from './TimerBar'
+import { PHASES, type Phase } from './phases'
 import { CuisineSwitcher } from './CuisinePicker'
 import { ClassesView } from './views/Classes'
 import { CreditsView } from './views/Credits'
@@ -16,21 +25,11 @@ import { PathView } from './views/Path'
 import { TodayView } from './views/Today'
 import { WordsView } from './views/Words'
 
-const TABS = [
-  { id: 'today', label: 'Today' },
-  { id: 'path', label: 'Path' },
-  { id: 'map', label: 'Skill map' },
-  { id: 'recipes', label: 'Recipes' },
-  { id: 'fridge', label: 'Fridge' },
-  { id: 'troubleshooting', label: 'Troubleshooting' },
-  { id: 'appendix', label: 'Appendix' },
-  { id: 'credits', label: 'Credits' },
-] as const
-type Tab = (typeof TABS)[number]['id'] | 'cook'
+type Tab = TabId | 'cook' | 'data' | 'review'
 
 export type GoCredit = (id: string) => void
 /** keepScroll: stay where you are (e.g. switching rice type), instead of jumping to the top. */
-export type Nav = (tab: string, arg?: string, opts?: { keepScroll?: boolean }) => void
+export type Nav = (tab: string, arg?: string, opts?: { keepScroll?: boolean; phase?: Phase }) => void
 
 /** Recipes marked "I can already cook this". */
 export interface KnownDishProps {
@@ -52,9 +51,12 @@ export function CreditChip({ ids, go }: { ids?: string[]; go: GoCredit }) {
   )
 }
 
-function readHash(): { tab: Tab; arg?: string } {
-  const [h, arg] = location.hash.slice(1).split(':')
-  if (h === 'cook' && arg && dishById[arg]) return { tab: 'cook', arg }
+function readHash(): { tab: Tab; arg?: string; phase?: Phase } {
+  const [h, arg, ph] = location.hash.slice(1).split(':')
+  // Not in the tab bar: reached from the header, the footer and the backup reminder.
+  if (h === 'data') return { tab: 'data' }
+  if (h === 'review') return { tab: 'review' } // for the owner: #review
+  if (h === 'cook' && arg && dishById[arg]) return { tab: 'cook', arg, phase: PHASES.find((p) => p.id === ph)?.id }
   // Old prototype link: the lesson tab became a full lesson for cabbage thoran.
   if (h === 'lesson') return { tab: 'cook', arg: 'cabbageThoran' }
   // Old link: the Words tab was renamed Appendix.
@@ -92,7 +94,7 @@ export default function App() {
   // Where to scroll after the next page renders: a saved position, or the top.
   const scrollAfter = useRef<number | null>(null)
   const nav: Nav = useCallback((tab, arg, opts) => {
-    const hash = arg ? `${tab}:${arg}` : tab
+    const hash = arg ? (opts?.phase ? `${tab}:${arg}:${opts.phase}` : `${tab}:${arg}`) : tab
     history.pushState(null, '', `#${hash}`)
     scrollAfter.current = opts?.keepScroll ? window.scrollY : 0
     setRoute(readHash())
@@ -124,10 +126,16 @@ export default function App() {
     return () => clearTimeout(t)
   }, [route, flash])
 
-  const { tab, arg } = route
+  const { tab, arg, phase } = route
+  const update = useAppUpdate()
 
   return (
     <div className="shell">
+      {update.needRefresh && (
+        <div className="update-bar" role="status">
+          A new version is ready. <button className="btn primary small" onClick={update.reload}>Reload</button>
+        </div>
+      )}
       {(visual === null || cuisineIds === null) && (
         <Welcome askCuisines={cuisineIds === null} askVisual={visual === null} onCuisines={(ids, d) => { setCuisineIds(ids); setDiet(d) }} onVisual={setVisual} />
       )}
@@ -140,7 +148,7 @@ export default function App() {
             Indian home cooking, taught the way you learned to code: small reusable techniques, combined into patterns,
             then recipes.
           </p>
-          {cuisineIds !== null && <CuisineSwitcher value={cuisineIds} diet={diet} onChange={(ids, d) => { setCuisineIds(ids); setDiet(d) }} label="Learning" />}
+          {cuisineIds !== null && <CuisineSwitcher value={cuisineIds} diet={diet} onChange={(ids, d) => { setCuisineIds(ids); setDiet(d) }} label="Learning" onData={() => nav('data')} />}
         </div>
         <div className="stamp" aria-hidden="true">
           <span>technique</span><b>function</b>
@@ -150,19 +158,13 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => nav(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <MainNav tab={tab} go={nav} />
 
-      <main key={tab + (arg ?? '')} className="view">
+      <main key={tab + (arg ?? '') + (phase ?? '')} className="view">
         {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} />}
         {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} />}
         {tab === 'cook' && arg && (
-          <LessonView dish={dishById[arg]} {...knownProps} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
+          <LessonView dish={dishById[arg]} startPhase={phase} {...knownProps} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
             onSave={(l) => setLogs([...logs, l])} />
         )}
         {tab === 'map' && <MapView learned={learned} known={known} toggle={toggleKnown} goCredit={goCredit} nav={nav} />}
@@ -170,15 +172,18 @@ export default function App() {
         {tab === 'fridge' && <FridgeView nav={nav} />}
         {tab === 'troubleshooting' && <FixView />}
         {tab === 'appendix' && <WordsView />}
+        {tab === 'data' && <YourDataView />}
+        {tab === 'review' && <ReviewView />}
         {tab === 'credits' && <CreditsView flash={flash ?? arg ?? null} />}
       </main>
 
+      <TimerBar nav={nav} />
       <footer className="foot">
         <span>
-          All recipes are drafts, to be corrected by people who cook them. Your progress stays in this browser.
+          All recipes are drafts, to be corrected by people who cook them. Your progress stays in this browser. <span className="version">Version {versionLabel()}</span>
         </span>
         <span>
-          <a href="https://github.com/and/cooking">Source on GitHub</a> · <button className="credit-chip" onClick={() => nav('credits')}>All credits</button>
+          <a href="https://github.com/and/cooking">Source on GitHub</a> · <button className="credit-chip" onClick={() => nav('data')}>Your data</button> · <FeedbackLink label="Send feedback" /> · <button className="credit-chip" onClick={() => nav('credits')}>All credits</button>
         </span>
       </footer>
     </div>

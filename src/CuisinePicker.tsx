@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cuisineById, cuisines, dietById, diets } from './data/cuisines'
 
 const REQUEST_URL = 'https://github.com/and/cooking/issues/new?title='
@@ -50,16 +50,18 @@ export function DietPicker({ value, onChange }: { value: string; onChange: (id: 
 }
 
 /** "Learning: Kerala · Vegetarian + egg · change", with the picker opening in place. Shown in the header on every page. */
-export function CuisineSwitcher({ value, diet, onChange, label = 'Your cuisines' }: { value: string[]; diet: string; onChange: (ids: string[], diet: string) => void; label?: string }) {
+export function CuisineSwitcher({ value, diet, onChange, label = 'Your cuisines', onData }: { value: string[]; diet: string; onChange: (ids: string[], diet: string) => void; label?: string; onData?: () => void }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   const [draftDiet, setDraftDiet] = useState(diet)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const names = value.map((id) => cuisineById[id]?.name).filter(Boolean).join(', ') || 'none'
   return (
-    <div className="cuisine-switcher">
+    <div className="cuisine-switcher" onKeyDown={(e) => { if (e.key === 'Escape' && editing) { setEditing(false); toggleRef.current?.focus() } }}>
       <p className="your-cuisines">
         {label}: <b>{names}</b> · <b>{dietById[diet]?.name ?? diet}</b>{' '}
-        <button className="credit-chip" aria-expanded={editing} onClick={() => { setDraft(value); setDraftDiet(diet); setEditing(!editing) }}>{editing ? 'close' : 'change'}</button>
+        <button ref={toggleRef} className="credit-chip" aria-expanded={editing} onClick={() => { setDraft(value); setDraftDiet(diet); setEditing(!editing) }}>{editing ? 'close' : 'change'}</button>
+        {onData && <> · <button className="credit-chip" onClick={onData}>your data</button></>}
       </p>
       {editing && (
         <div className="card cuisine-edit">

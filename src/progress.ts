@@ -66,14 +66,45 @@ export const itemDishes = (item: string): string[] => groupById[item]?.variants 
 export const itemName = (item: string) => groupById[item]?.name ?? dishById[item]?.name ?? item
 export const itemDone = (item: string, cooked: Set<string>) => itemDishes(item).some((d) => cooked.has(d))
 
-/** Stage 1 is always open. A later stage opens once every item in the stage before it has been cooked. */
+/** How many recipes of a stage must be cooked to open the next one: half, rounded up, and at least 1. */
+export function neededToOpenNext(itemCount: number): number {
+  return itemCount === 0 ? 0 : Math.max(1, Math.ceil(itemCount / 2))
+}
+
+/** Progress through a stage: how many of its recipes are done, and how many are needed to open the next stage. */
+export function stageProgress(n: number, cooked: Set<string>) {
+  const stage = activePath.find((s) => s.n === n)
+  const total = stage?.dishes.length ?? 0
+  const done = stage ? stage.dishes.filter((d) => itemDone(d, cooked)).length : 0
+  return { done, total, needed: neededToOpenNext(total), enough: done >= neededToOpenNext(total) }
+}
+
+/** Stage 1 is always open. A later stage opens once about half of the stage before it is cooked (and that one is open). */
 export function stageOpen(n: number, cooked: Set<string>): boolean {
   if (n <= 1) return true
   const prev = activePath.find((s) => s.n === n - 1)
-  return !!prev && stageOpen(n - 1, cooked) && prev.dishes.every((d) => itemDone(d, cooked))
+  return !!prev && stageOpen(n - 1, cooked) && stageProgress(n - 1, cooked).enough
 }
 
-/** The stage a dish sits in on your path, or undefined if it belongs to a cuisine you didn't choose. */
+/**
+ * Why a stage is closed, in plain terms: the stage you need to cook from, how many more recipes it takes,
+ * and which ones you could pick. Null when the stage is open.
+ */
+export function gate(n: number, cooked: Set<string>): { stageTitle: string; more: number; options: { id: string; name: string }[] } | null {
+  for (const s of activePath) {
+    if (s.n >= n) break
+    const p = stageProgress(s.n, cooked)
+    if (!p.enough) {
+      return {
+        stageTitle: s.title,
+        more: p.needed - p.done,
+        options: s.dishes.filter((d) => !itemDone(d, cooked)).map((id) => ({ id, name: itemName(id) })),
+      }
+    }
+  }
+  return null
+}
+
 export function stageOf(dishId: string): Stage | undefined {
   return activePath.find((s) => s.dishes.includes(itemOf(dishId)))
 }
@@ -98,13 +129,10 @@ export function dishStatus(dish: Dish, cooked: Set<string>): DishStatus {
   return !st || stageOpen(st.n, cooked) ? 'open' : 'locked'
 }
 
-/** Uncooked items in earlier stages: what stands between you and this dish. */
+/** What stands between you and this recipe: the recipes you could cook to open its stage. */
 export function blockers(dish: Dish, cooked: Set<string>): { id: string; name: string }[] {
-  const n = stageOf(dish.id)?.n ?? 0
-  return activePath
-    .filter((s) => s.n < n)
-    .flatMap((s) => s.dishes.filter((d) => !itemDone(d, cooked)))
-    .map((id) => ({ id, name: itemName(id) }))
+  const st = stageOf(dish.id)
+  return (st && gate(st.n, cooked)?.options) || []
 }
 
 /** Up to 3 check questions: techniques new to you come first. Never a question on a technique the lesson didn't cover. */

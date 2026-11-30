@@ -49,3 +49,22 @@ export function mapEdges(pos: Pos) {
   }
   return e.filter((x) => pos[x.from] && pos[x.to])
 }
+
+/**
+ * Arrow-key movement inside one column of the map: Up/Down to the neighbour, Home/End to the ends.
+ * `ids` are the nodes of that column, top to bottom. Returns where focus should go, or null for other keys.
+ */
+export function moveInColumn(ids: string[], current: string, key: string): string | null {
+  const i = ids.indexOf(current)
+  if (i < 0 || !ids.length) return null
+  if (key === 'ArrowDown') return ids[Math.min(ids.length - 1, i + 1)]
+  if (key === 'ArrowUp') return ids[Math.max(0, i - 1)]
+  if (key === 'Home') return ids[0]
+  if (key === 'End') return ids[ids.length - 1]
+  return null
+}
+
+/** The nodes of one column ("t", "p" or "d"), top to bottom. */
+export function columnIds(pos: Pos, col: string): string[] {
+  return Object.keys(pos).filter((k) => k[0] === col).sort((a, b) => pos[a].y - pos[b].y)
+}

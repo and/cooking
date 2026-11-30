@@ -34,6 +34,7 @@ export const glossary: GlossaryEntry[] = [
   { term: 'ginger-garlic', match: ['ginger-garlic paste'], meaning: 'Ginger and garlic crushed together into a paste, roughly equal amounts.' },
   { term: 'whistle', match: ['whistles'], meaning: 'The loud release of steam from an Indian pressure cooker. Recipes often count time in whistles.' },
   { term: 'Sona Masoori', meaning: 'A light, medium-grain white rice from South India. The everyday rice in most Bangalore homes and shops.' },
+  { term: 'katori', meaning: 'A small steel bowl used for dal and curries at an Indian meal. One katori holds about 1 cup (240 ml).' },
   { term: 'parippu', meaning: 'Malayalam for dal. Parippu curry is moong dal with ground coconut and a shallot tempering.' },
   { term: 'cherupayar', meaning: 'Malayalam for whole green gram (mung beans).' },
   { term: 'erissery', meaning: 'Kerala curry of pumpkin and cowpeas with coconut, topped with coconut fried golden.' },

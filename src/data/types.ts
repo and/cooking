@@ -8,6 +8,16 @@
 
 export type CreditId = string
 
+/** A photo in public/photos/. Always with alt text and a credit. */
+export interface Photo {
+  /** File name inside public/photos/, e.g. "avial.webp". */
+  src: string
+  alt: string
+  credit: string
+  width: number
+  height: number
+}
+
 export interface Question {
   q: string
   options: string[]
@@ -26,6 +36,8 @@ export interface Technique {
   steps: string[]
   doneWhen: string
   failures: Record<string, string> // symptom -> fix
+  /** What "done" looks like. Keys: `done` (and any other label you like). */
+  photos?: Record<string, Photo>
   /** Asked only after the technique has been taught in the lesson. */
   questions: Question[]
   credits?: CreditId[]
@@ -58,6 +70,8 @@ export interface Dish {
   swaps?: Record<string, string>
   /** Pots, pans and tools to get out before starting: ids from data/equipment.ts. */
   equipment: string[]
+  /** Extra, recipe-specific advice for a cookware item (equipment id -> note), e.g. stovetop times without a pressure cooker. */
+  equipmentNotes?: Record<string, string>
   /** Replace a technique's steps with this dish's exact steps (e.g. its own soak time). */
   steps?: Record<string, string[]>
   /** Extra notes that change how a step is done for this dish. */
@@ -76,6 +90,12 @@ export interface Dish {
   /** Dishes to eat it with, to make a meal. */
   serveWith?: string[]
   draft: boolean
+  /** Set once a person who cooks this has checked it. Shown as a badge in the lesson. */
+  reviewed?: { by: string; date: string; notes?: string }
+  /** The finished dish. */
+  photo?: Photo
+  /** The name in another language, shown beside the title. Supplied by someone who speaks it. */
+  localName?: { text: string; lang: 'ml' | 'hi' | 'ta' | 'kn' | 'te' }
 }
 
 export interface Stage {

@@ -25,7 +25,13 @@ export function FridgeView({ nav }: { nav: Nav }) {
       <div className="fridge-items" role="group" aria-label="What's in your fridge">
         {fridgeItems.map((i) => <button key={i} aria-pressed={have.has(i)} onClick={() => toggle(i)}>{i}</button>)}
       </div>
-      <div className="results">
+      {have.size === 0 && (
+        <div className="card empty-state">
+          <b>Nothing ticked yet.</b> Tick the vegetables, eggs, tofu or dals you have, and this page will show what you can cook now,
+          what’s one ingredient away, and new ideas from the same patterns.
+        </div>
+      )}
+      <div className="results" hidden={have.size === 0}>
         <div className="card">
           <h3>Cook now</h3>
           {r.ready.length ? <ul>{r.ready.map((d) => <li key={d.id}><button className="link" onClick={() => nav('cook', d.id)}>{d.name} →</button><small>{d.region} · {shortTime(d)}</small></li>)}</ul> : <p className="empty">Nothing complete yet.</p>}

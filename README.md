@@ -43,6 +43,11 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 - **Choose your cuisines**: on first visit, pick what to learn. North Indian (Punjabi) and Kerala are live; South Indian tiffin, Hyderabadi & Andhra, Gujarati, Bengali, Maharashtrian and Rajasthani are coming soon ("Ask for this" opens a GitHub issue). Foundations are shared; each cuisine is its own track. Pick a diet too (vegetarian, or vegetarian + egg). Change both any time from the header.
 - **Already know a recipe?** Tap "I can already cook this": it counts as done and unlocks the next steps. Undo any time.
 - **Cookware**: every dish lists what to get out; tap an item for why you need it and what to use if you don't have one.
+- **Timers that keep running**: leave the Cook step, switch screens or reload; a bar shows them everywhere.
+- **Search and filters** on Path: by name, ingredient or word meaning; ≤ 30 min, ≥ 10 g protein, ≥ 8 g fiber, no overnight soak.
+- **Make it a meal**: combine recipes, see nutrition and time for the plate, get a shopping list (check off, copy, share).
+- **Your data**: back up and restore your progress (it lives only in your browser).
+- **Print or share** any recipe; remind yourself to soak by adding a calendar reminder.
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
 - **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
 - **Lessons for all 19 dishes**: ingredients scaled to however many people you cook for (default 1), the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.

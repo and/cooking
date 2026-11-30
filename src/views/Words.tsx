@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { glossary } from '../data/glossary'
+import { MEASURES } from '../data/measures'
 
 /** Bold the part of the text that matches the search. */
 function mark(text: string, q: string): ReactNode {
@@ -43,6 +44,18 @@ export function WordsView() {
         )}
         <p className="kv" aria-live="polite">{needle ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : `${sorted.length} words`}</p>
       </div>
+
+      {!needle && (
+        <section className="card measures-card" aria-labelledby="measures-title">
+          <h3 id="measures-title">Measures used in this app</h3>
+          <p className="kv">Indian kitchen cups vary, so recipes use these sizes.</p>
+          <dl className="measures">
+            {MEASURES.map((m) => (
+              <div key={m.name}><dt>{m.name}</dt><dd>{m.value} <span className="kv">· {m.note}</span></dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <div className="appendix">
         {groups.map((g) => (

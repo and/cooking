@@ -1,5 +1,10 @@
 import type { KnownDishProps, Nav } from '../App'
+import { useEffect, useState } from 'react'
+import { whatsNew } from '../changelog'
 import { KnownToggle } from '../KnownDish'
+import { suggestForTime, TIME_OPTIONS } from '../quick'
+import { shouldNudge, type BackupState } from '../backup'
+import { useStored } from '../store'
 import { dishById, groupById } from '../data/dishes'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
@@ -8,8 +13,15 @@ import { longTime, shortTime } from '../time'
 import { getActivePath, pathTotals, itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
 
 export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnownDish }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav } & KnownDishProps) {
+  const [backupState, setBackupState] = useStored<BackupState>('backupState', {})
   const next = upNext(cooked)
   const again = cookAgain(logs).slice(0, 3)
+  // Remember the version you've seen; on a first visit, just record it (it's all new anyway).
+  const [seen, setSeen] = useStored<string | null>('seenVersion', null)
+  useEffect(() => { if (seen === null) setSeen(__APP_VERSION__) }, [seen, setSeen])
+  const news = whatsNew(seen, __APP_VERSION__)
+  const [minutes, setMinutes] = useState<number | null>(null)
+  const quick = minutes === null ? [] : suggestForTime(minutes, cooked)
   const path = getActivePath()
   const totals = pathTotals(cooked, learned)
   const openStages = path.filter((s) => stageOpen(s.n, cooked)).length
@@ -26,6 +38,23 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
           </p>
         </div>
       </div>
+
+      {news.length > 0 && (
+        <div className="card nudge" role="note">
+          <b>What’s new</b>
+          <ul>{news.flatMap((r) => r.items).map((i) => <li key={i}>{i}</li>)}</ul>
+          <button className="btn primary" onClick={() => setSeen(__APP_VERSION__)}>Got it</button>
+        </div>
+      )}
+
+      {shouldNudge(logs.length, backupState) && (
+        <div className="card nudge" role="note">
+          <b>Back up your progress.</b> You’ve made {logs.length} dishes. They’re saved only in this browser, so clearing your browser data
+          would lose them.{' '}
+          <button className="btn primary" onClick={() => nav('data')}>Back up now</button>{' '}
+          <button className="btn ghost" onClick={() => setBackupState({ ...backupState, dismissedAtCount: logs.length })}>Not now</button>
+        </div>
+      )}
 
       <div className="today-grid">
         {next ? (
@@ -63,6 +92,27 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
         </div>
       </div>
 
+      <h3 className="section-title">How much time do you have?</h3>
+      <div className="chips" role="group" aria-label="Time you have">
+        {TIME_OPTIONS.map((m) => (
+          <button key={m} className={`chip ${minutes === m ? 'on' : ''}`} aria-pressed={minutes === m} onClick={() => setMinutes(minutes === m ? null : m)}>{m} min</button>
+        ))}
+      </div>
+      {minutes !== null && (
+        <ul className="found" aria-live="polite">
+          {quick.map((d) => (
+            <li key={d.id}>
+              <button className="card found-card" onClick={() => nav('cook', d.id)}>
+                <b>{d.name}</b>
+                <span className="kv">{d.region} · {shortTime(d)}</span>
+                <span className="kv">{stageOf(d.id) ? `Stage ${stageOf(d.id)!.n}: ${stageOf(d.id)!.title}` : ''}</span>
+              </button>
+            </li>
+          ))}
+          {!quick.length && <li className="kv">Nothing you can start now fits in {minutes} minutes without planning ahead. Try a little longer, or open the Path to see what’s next.</li>}
+        </ul>
+      )}
+
       {again.length > 0 && (
         <>
           <h3 className="section-title">Cook again, fix one thing</h3>
@@ -76,6 +126,10 @@ export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnown
             ))}
           </div>
         </>
+      )}
+
+      {recent.length === 0 && (
+        <p className="kv empty-note">The dishes you make will appear here, with your notes, so you can see how you’re improving.</p>
       )}
 
       {recent.length > 0 && (

@@ -3,9 +3,10 @@ import { dishById, dishes, groupById, stages } from './data/dishes'
 import { equipmentById } from './data/equipment'
 import { foods, matchesGoal, perServing, recipeGrams } from './data/nutrition'
 import { glossary } from './data/glossary'
+import { MEASURES_NOTE } from './data/measures'
 import { techniques } from './data/techniques'
 import { resolve, stepsFor, techniquesFor } from './engine'
-import { dietAllows, doneSet, pathFor, pathTotals, setActivePath, learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
+import { gate, getActivePath, neededToOpenNext, stageProgress, dietAllows, doneSet, pathFor, pathTotals, setActivePath, learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
 
 const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
 
@@ -74,27 +75,70 @@ describe('path', () => {
     expect(stageOpen(2, new Set())).toBe(false)
     expect(upNext(new Set())?.id).toBe('plainDal')
   })
-  it('a stage opens when every dish in the previous stage is cooked', () => {
-    const c = new Set(['plainDal', 'mattaRice', 'dalTadka'])
-    expect(stageOpen(3, c)).toBe(false)
-    c.add('cabbageThoran')
-    expect(stageOpen(3, c)).toBe(true)
-    expect(upNext(c)?.id).toBe('beansThoran')
-  })
   it('status: cooked, next, open, locked', () => {
     const c = cookedSet([log('plainDal')])
     expect(dishStatus(dishById.plainDal, c)).toBe('cooked')
     expect(dishStatus(dishById.whiteRice, c)).toBe('next')
     expect(dishStatus(dishById.mattaRice, c)).toBe('next')
-    expect(dishStatus(dishById.dalTadka, c)).toBe('locked')
+    expect(dishStatus(dishById.dalTadka, c)).toBe('open') // half of stage 1 is done
+    expect(dishStatus(dishById.eggRoast, c)).toBe('locked')
   })
   it('nothing is up next once every dish is cooked', () => {
     expect(upNext(new Set(dishes.map((d) => d.id)))).toBeNull()
   })
   it('rice is one item: cooking any variant counts', () => {
-    expect(stageOpen(2, new Set(['plainDal']))).toBe(false)
-    expect(stageOpen(2, new Set(['plainDal', 'basmatiRice']))).toBe(true)
+    expect(stageProgress(1, new Set(['basmatiRice']))).toMatchObject({ done: 1, total: 2 })
+    expect(stageProgress(1, new Set(['basmatiRice', 'mattaRice']))).toMatchObject({ done: 1, total: 2 })
     expect(upNext(new Set(['plainDal']))?.id).toBe('whiteRice')
+  })
+})
+
+describe('unlocking at half', () => {
+  it('needs half the stage rounded up, and at least one', () => {
+    expect([0, 1, 2, 3, 4, 5].map(neededToOpenNext)).toEqual([0, 1, 1, 2, 2, 3])
+  })
+  it('a 2-item stage opens the next after 1 recipe', () => {
+    // Stage 1 = plain dal + rice
+    expect(stageOpen(2, new Set(['plainDal']))).toBe(true)
+    expect(stageOpen(2, new Set(['mattaRice']))).toBe(true)
+    expect(stageOpen(2, new Set())).toBe(false)
+  })
+  it('a 1-item stage needs that 1 recipe', () => {
+    // Kerala-only: stage 2 (Tempering) has just cabbage thoran
+    setActivePath(pathFor(['kerala'], 'egg'))
+    const tempering = getActivePath()[1]
+    expect(tempering.dishes).toEqual(['cabbageThoran'])
+    expect(stageOpen(3, new Set(['plainDal']))).toBe(false)
+    expect(stageOpen(3, new Set(['plainDal', 'cabbageThoran']))).toBe(true)
+    setActivePath(stages)
+  })
+  it('a 4-item stage needs 2', () => {
+    const coconut = stages.find((s) => s.title === 'Coconut curries')!
+    expect(coconut.dishes).toHaveLength(4)
+    const opens = (cooked: string[]) => stageOpen(coconut.n + 1, new Set(['plainDal', 'dalTadka', 'beansThoran', 'beetrootThoran', ...cooked]))
+    expect(opens(['parippuCurry'])).toBe(false)
+    expect(opens(['parippuCurry', 'avial'])).toBe(true)
+  })
+  it('a stage only opens if the one before it was open', () => {
+    // Even with everything in stage 3 cooked, stage 4 stays shut until stage 2 and 3 are open
+    const onlyStage3 = new Set(stages[2].dishes)
+    expect(stageOpen(4, onlyStage3)).toBe(false)
+  })
+  it('says why a stage is locked, in terms of what to cook', () => {
+    const g = gate(3, new Set(['plainDal']))
+    expect(g).toMatchObject({ stageTitle: 'Tempering', more: 1 })
+    expect(g!.options.map((o) => o.name)).toContain('Dal tadka')
+    expect(gate(2, new Set(['plainDal']))).toBeNull()
+  })
+  it('up next stays on the earliest uncooked recipe, even when the next stage is open', () => {
+    expect(upNext(new Set(['plainDal']))?.id).toBe('whiteRice')
+    expect(upNext(new Set(['plainDal', 'whiteRice']))?.id).toBe('dalTadka')
+  })
+  it('works on a single-cuisine path', () => {
+    setActivePath(pathFor(['north'], 'egg'))
+    expect(upNext(new Set(['plainDal', 'whiteRice']))?.id).toBe('dalTadka')
+    expect(upNext(new Set(['plainDal', 'whiteRice', 'dalTadka']))?.id).toBe('chapati')
+    setActivePath(stages)
   })
 })
 
@@ -229,6 +273,46 @@ describe('path totals', () => {
     expect(t.techniquesDone).toBe(1)
     expect(t.techniquesTotal).toBeLessThan(techniques.length)
     setActivePath(stages)
+  })
+})
+
+describe('cookware notes', () => {
+  it('the shared cookware text never names a specific recipe', () => {
+    const names = [...dishes.map((d) => d.name.toLowerCase()), 'rajma', 'toor dal', 'moong dal', 'kidney bean', 'chickpea']
+    for (const e of Object.values(equipmentById))
+      for (const n of names) expect(e.without.toLowerCase(), `${e.id} mentions ${n}`).not.toContain(n)
+  })
+  it('recipe-specific notes point at cookware the recipe really uses', () => {
+    for (const d of dishes) for (const id of Object.keys(d.equipmentNotes ?? {})) expect(d.equipment, `${d.id}: ${id}`).toContain(id)
+  })
+  it('the plain dal lesson doesn’t mention rajma', () => {
+    const d = dishes.find((x) => x.id === 'plainDal')!
+    const text = [...d.equipment.map((id) => equipmentById[id].without), ...Object.values(d.equipmentNotes ?? {})].join(' ').toLowerCase()
+    expect(text).not.toContain('rajma')
+  })
+})
+
+describe('local names', () => {
+  it('when a recipe has one, it has text and a language', () => {
+    for (const d of dishes) if (d.localName) {
+      expect(d.localName.text.trim().length, d.id).toBeGreaterThan(0)
+      expect(d.localName.lang, d.id).toMatch(/^(ml|hi|ta|kn|te)$/)
+    }
+  })
+})
+
+describe('measures', () => {
+  it('say what a cup, spoon and katori are', () => {
+    expect(MEASURES_NOTE).toContain('240 ml')
+    expect(MEASURES_NOTE).toContain('15 ml')
+    expect(MEASURES_NOTE).toContain('5 ml')
+    expect(MEASURES_NOTE).toContain('katori')
+  })
+})
+
+describe('words used in the app are explained', () => {
+  it('katori is in the glossary', () => {
+    expect(glossary.some((g) => g.term === 'katori')).toBe(true)
   })
 })
 
