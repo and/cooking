@@ -15,7 +15,7 @@ This document is a task list for a coding agent. Each task has the problem, the 
 | P0-1 Backup and restore | Done | `src/backup.ts`, `src/views/YourData.tsx`; reminder after the 3rd dish. Not backed up: running timers, backup bookkeeping, last-seen version. |
 | P0-2 Timers that survive | Done | `src/timers.ts`, `TimersProvider`, `TimerBar`. Several timers at once; wake lock; sound and vibration; browser notification if allowed and the page is hidden. A timer that ended while the page was closed rings when you reopen. |
 | P0-3 Unlock at half | Done | `neededToOpenNext`, `stageProgress`, `gate` in `src/progress.ts`; Path shows "2 of 4 cooked" and what to cook to open a stage. |
-| P0-4 Feedback | Done, **needs owner** | `FeedbackLink` on lessons, the Cook step, after saving, and the footer. **Set `FEEDBACK_EMAIL` in `src/config.ts`**; until then it offers GitHub and "Copy text" only. |
+| P0-4 Feedback | Done, **needs owner** | `FeedbackLink` on lessons, the Cook step, after saving, and the footer. **Set the GitHub repository variable `FEEDBACK_EMAIL`** (not in the code); until then it offers GitHub and "Copy text" only. |
 | P0-5 Update bar and version | Done | `registerType: 'prompt'`; verified end to end on a production build (open tab on 0.2.1 got the bar when 0.2.2 shipped; Reload switched). Version in the footer. |
 | P0-6 Review tooling | Done, **needs owner** | `#review` page and the "Reviewed by" badge. The owner still has to check the 29 recipes and add `reviewed: { by, date }`. |
 | P1-1 Phone navigation | Done | `MainNav`: Today · Path · Fridge · More. Checked in a 390 px frame. |
@@ -39,7 +39,7 @@ This document is a task list for a coding agent. Each task has the problem, the 
 | P2 Performance | Checked | Lighthouse numbers above. |
 
 ### Still needs a person
-1. `src/config.ts`: set `FEEDBACK_EMAIL`.
+1. Set the repository variable `FEEDBACK_EMAIL`: `gh variable set FEEDBACK_EMAIL -R and/cooking` (it prompts for the value). For local testing, put `VITE_FEEDBACK_EMAIL=...` in `.env.local` (git-ignored).
 2. Check the 29 recipes at `#review` (amounts, times, portions, nutrition grams) and mark them reviewed.
 3. Photos (recipes and "done" signs), Malayalam and Hindi names.
 4. Ideas not done: a test that every word in an amount line is in the glossary; a real-browser (Playwright) test in CI; checking the print layout on paper; sync between devices (backup and restore is the only transfer today).
@@ -125,7 +125,7 @@ npx oxlint       # must print no warnings
 **Problem.** Every recipe is a draft (`draft: true` ×29 in `src/data/dishes.ts`). The only feedback path is "Ask for this", which opens a GitHub issue (`src/CuisinePicker.tsx:4`). Most of the first 10 users won't have a GitHub account. Wrong amounts or unclear steps will go unreported.
 **Build.**
 - A **"Something wrong or unclear?"** link on every lesson (header and the Cook step) and in the footer. It opens a short prefilled message with: recipe id, step or phase, app version, and a free-text box.
-- Delivery: use a `mailto:` link to an address the owner configures in one constant (`FEEDBACK_EMAIL` in a new `src/config.ts`). Keep the GitHub link as a second option. If no address is configured, fall back to GitHub only. **Don't hard-code an email address**: leave the constant empty, with `// TODO owner`.
+- Delivery: use a `mailto:` link to an address the owner sets as the GitHub repository variable `FEEDBACK_EMAIL`. Keep the GitHub link as a second option. If no address is configured, fall back to GitHub only. **Don't hard-code an email address**: leave the constant empty, with `// TODO owner`.
 - After saving "How did it go?", show "Tell us what was confusing", linking to the same thing.
 **Done when:** every lesson has the link, the prefilled text includes the recipe id and phase, and there's a test for the message builder.
 
