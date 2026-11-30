@@ -1,5 +1,6 @@
 import { dishById, dishes } from './data/dishes'
 import { patternById, patterns } from './data/patterns'
+import { techniqueById } from './data/techniques'
 import type { Dish, Pattern } from './data/types'
 
 export type ResolvedStep =
@@ -27,6 +28,11 @@ export function resolve(dish: Dish): ResolvedStep[] {
 }
 
 /** Unique technique ids a dish needs. */
+/** The steps for a technique in this dish: the dish's own steps if it has them, else the technique's. */
+export function stepsFor(dish: Dish, techniqueId: string): string[] {
+  return dish.steps?.[techniqueId] ?? techniqueById[techniqueId].steps
+}
+
 export function techniquesFor(dish: Dish): string[] {
   const ids = resolve(dish).flatMap((s) => (s.kind === 'slot' ? [] : [s.technique]))
   return [...new Set(ids)]

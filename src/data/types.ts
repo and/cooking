@@ -55,6 +55,8 @@ export interface Dish {
   prep?: string[]
   /** Replace a technique in the pattern's pipeline: original id -> new id. */
   swaps?: Record<string, string>
+  /** Replace a technique's steps with this dish's exact steps (e.g. its own soak time). */
+  steps?: Record<string, string[]>
   /** Extra notes that change how a step is done for this dish. */
   overrides?: Record<string, string>
   /** Fridge matching keys. */

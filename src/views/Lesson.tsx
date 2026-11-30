@@ -4,7 +4,7 @@ import { dishById, groupById } from '../data/dishes'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
-import { resolve, techniquesFor } from '../engine'
+import { resolve, stepsFor, techniquesFor } from '../engine'
 import { MeasureVisual } from '../Measure'
 import { scaleAmount } from '../scale'
 import { useStored } from '../store'
@@ -116,7 +116,7 @@ function Learn({ dish, knew, onNext, goCredit, visual, setVisual }: { dish: Dish
         <h3>{t.name}</h3>
         {t.aka && <div className="aka"><Gloss>{t.aka}</Gloss></div>}
         <p style={{ margin: '6px 0 0' }}><Gloss>{t.why}</Gloss></p>
-        <ol className="mini-steps">{t.steps.map((s) => <li key={s}><Gloss>{s}</Gloss></li>)}</ol>
+        <ol className="mini-steps">{stepsFor(dish, id).map((s) => <li key={s}><Gloss>{s}</Gloss></li>)}</ol>
         {note && <p className="for-dish">For {dish.name.toLowerCase()}: <Gloss>{note}</Gloss></p>}
         <div className="donewhen"><b>Done when</b><Gloss>{t.doneWhen}</Gloss></div>
         <div style={{ marginTop: 8 }}><CreditChip ids={t.credits} go={goCredit} /></div>
@@ -196,10 +196,11 @@ function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
   const steps = resolve(dish).flatMap((s) => {
     if (s.kind === 'slot') return [{ text: `Add the ${s.fill}`, note: '', head: '' }]
     const t = techniqueById[s.technique]
-    return t.steps.map((text, i) => ({
+    const own = stepsFor(dish, s.technique)
+    return own.map((text, i) => ({
       text,
       head: i === 0 ? t.name : '',
-      note: i === t.steps.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '',
+      note: i === own.length - 1 ? (s.note ?? `Done when: ${t.doneWhen}`) : '',
     }))
   })
   const [checked, setChecked] = useState<Set<number>>(new Set())

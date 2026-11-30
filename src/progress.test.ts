@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dishById, dishes, groupById, stages } from './data/dishes'
 import { glossary } from './data/glossary'
 import { techniques } from './data/techniques'
-import { techniquesFor } from './engine'
+import { stepsFor, techniquesFor } from './engine'
 import { learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
 
 const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
@@ -111,6 +111,17 @@ describe('meals', () => {
   it('matta rice swaps absorption for boil-and-drain', () => {
     expect(techniquesFor(dishById.mattaRice)).toContain('boilDrain')
     expect(techniquesFor(dishById.mattaRice)).not.toContain('absorption')
+  })
+})
+
+describe('dish-specific steps', () => {
+  it('each rice says its own soak time in the steps', () => {
+    expect(stepsFor(dishById.whiteRice, 'rinseSoak').join(' ')).toMatch(/10 minutes/)
+    expect(stepsFor(dishById.basmatiRice, 'rinseSoak').join(' ')).toMatch(/20–30 minutes/)
+    expect(stepsFor(dishById.mattaRice, 'rinseSoak').join(' ')).toMatch(/30 minutes/)
+  })
+  it('dish steps only replace techniques the dish actually uses', () => {
+    for (const d of dishes) for (const t of Object.keys(d.steps ?? {})) expect(techniquesFor(d), `${d.id}:${t}`).toContain(t)
   })
 })
 

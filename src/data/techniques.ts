@@ -197,7 +197,7 @@ export const techniques: Technique[] = [
     name: 'Rinsing + soaking rice',
     family: 'staple',
     why: 'Rinsing washes off loose starch, which makes rice sticky. Soaking lets the grains cook evenly and stay long.',
-    steps: ['Rinse in a bowl of water, swirl, pour off; repeat 3–4 times', 'Soak in fresh water (basmati 20–30 min, matta 30+ min)', 'Drain well'],
+    steps: ['Rinse in a bowl of water, swirl, pour off; repeat 3–4 times', 'Soak in fresh water (each rice has its own time)', 'Drain well'],
     doneWhen: 'The rinse water runs almost clear.',
     failures: { 'sticky, clumped rice': 'Rinse more, until the water is nearly clear.' },
     questions: [{ q: 'Why rinse rice before cooking?', options: ['To wash off loose starch that makes it sticky', 'To add flavour', 'It makes rice cook faster'], right: 0, explain: 'Loose surface starch turns into glue in the pot. Rinsing it off keeps grains separate.' }],

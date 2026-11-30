@@ -12,10 +12,11 @@ export const dishes: Dish[] = [
     amounts: ['{½} cup Sona Masoori rice', '{1} cup water', 'Pinch of salt (optional)'],
     time: { total: 30, active: 5 },
     timers: [{ label: 'Soak (optional)', min: 10 }, { label: 'Cook, lid on', min: 15 }, { label: 'Rest', min: 5 }],
-    overrides: {
-      rinseSoak: 'A short 10-minute soak is enough; you can skip it.',
-      absorption: 'About 1 cup rice to 2 cups water. In a pressure cooker: 1 to 2½, then 2–3 whistles.',
+    steps: {
+      rinseSoak: ['Rinse in a bowl of water, swirl, pour off; repeat 2–3 times', 'Soak in fresh water for 10 minutes (optional: you can skip it)', 'Drain well'],
+      absorption: ['Boil the water (2 parts water to 1 part rice) with a pinch of salt', 'Add the drained rice, lid on, lowest heat', 'Cook about 15 minutes without stirring or lifting the lid', 'Turn off the heat and rest 5 minutes, lid on', 'Fluff gently with a fork'],
     },
+    overrides: { absorption: 'In a pressure cooker instead: 1 part rice to 2½ parts water, 2–3 whistles.' },
     serveWith: ['plainDal', 'dalTadka', 'moruCurry'],
   },
   {
@@ -24,6 +25,10 @@ export const dishes: Dish[] = [
     amounts: ['{½} cup basmati rice', '{¾} cup water (for soaked rice)', 'Pinch of salt', '{½} tsp ghee or oil (optional)'],
     time: { total: 45, active: 5 },
     timers: [{ label: 'Soak', min: 20 }, { label: 'Cook, lid on', min: 12 }, { label: 'Rest', min: 5 }],
+    steps: {
+      rinseSoak: ['Rinse in a bowl of water, swirl, pour off; repeat 3–4 times', 'Soak in fresh water for 20–30 minutes', 'Drain well'],
+      absorption: ['Boil the water (1½ parts water to 1 part soaked rice) with a pinch of salt', 'Add the drained rice, lid on, lowest heat', 'Cook about 12 minutes without stirring or lifting the lid', 'Turn off the heat and rest 5–10 minutes, lid on', 'Fluff gently with a fork'],
+    },
     serveWith: ['plainDal', 'dalTadka', 'rajma'],
   },
   {
@@ -33,6 +38,9 @@ export const dishes: Dish[] = [
     amounts: ['{½} cup matta rice', 'About {4} cups water', 'Pinch of salt'],
     time: { total: 70, active: 10 },
     timers: [{ label: 'Soak', min: 30 }, { label: 'Boil, then test', min: 30 }, { label: 'Rest, lid on', min: 5 }],
+    steps: {
+      rinseSoak: ['Rinse in a bowl of water, swirl, pour off; repeat 3–4 times', 'Soak in fresh water for at least 30 minutes (longer is fine, and it cooks faster)', 'Drain well'],
+    },
     overrides: { boilDrain: 'Many Kerala homes pressure-cook matta rice to save time; boiling first teaches you what “done” looks like.' },
     serveWith: ['plainDal', 'moruCurry', 'cabbageThoran'],
   },
