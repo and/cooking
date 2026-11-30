@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { dishById, dishes, groupById, stages } from './data/dishes'
+import { equipmentById } from './data/equipment'
 import { glossary } from './data/glossary'
 import { techniques } from './data/techniques'
-import { stepsFor, techniquesFor } from './engine'
-import { learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
+import { resolve, stepsFor, techniquesFor } from './engine'
+import { doneSet, pathFor, setActivePath, learningOrder, cookAgain, cookedSet, dishStatus, learnedSet, lessonQuestions, migrateOldLogs, stageOpen, upNext, type CookLog } from './progress'
 
 const log = (dishId: string, date = '2026-11-29T10:00:00Z', fixNext = ''): CookLog => ({ dishId, date, taste: 3, texture: 3, signs: 3, fixNext })
 
@@ -13,6 +14,15 @@ describe('content completeness', () => {
       expect(d.amounts.length, d.id).toBeGreaterThan(2)
       expect(d.timers.length, d.id).toBeGreaterThan(0)
     }
+  })
+  it('every dish lists its cookware', () => {
+    for (const d of dishes) {
+      expect(d.equipment.length, d.id).toBeGreaterThan(0)
+      for (const id of d.equipment) expect(equipmentById[id], `${d.id}: ${id}`).toBeTruthy()
+    }
+  })
+  it('no cook step says a bare "Add the …" without saying where', () => {
+    for (const d of dishes) for (const s of resolve(d)) if (s.kind === 'slot') expect(s.does, `${d.id}`).not.toBe(`Add the ${s.fill}`)
   })
   it('every dish has a sensible time', () => {
     for (const d of dishes) {
@@ -45,6 +55,12 @@ describe('real progress', () => {
   it('cooking a dish teaches all its techniques', () => {
     const l = learnedSet([log('cabbageThoran')], [])
     for (const t of techniquesFor(dishById.cabbageThoran)) expect(l.has(t)).toBe(true)
+  })
+  it('a dish marked "I already know this" counts as done and teaches its techniques', () => {
+    const done = doneSet([], ['plainDal', 'whiteRice'])
+    expect(stageOpen(2, done)).toBe(true)
+    expect(upNext(done)?.id).toBe('dalTadka')
+    expect(learnedSet([], [], ['plainDal']).has('pressure')).toBe(true)
   })
   it('"I already know this" counts too', () => {
     expect(learnedSet([], ['heat']).has('heat')).toBe(true)
@@ -122,6 +138,34 @@ describe('dish-specific steps', () => {
   })
   it('dish steps only replace techniques the dish actually uses', () => {
     for (const d of dishes) for (const t of Object.keys(d.steps ?? {})) expect(techniquesFor(d), `${d.id}:${t}`).toContain(t)
+  })
+})
+
+describe('cuisines', () => {
+  it('only Kerala: no North Indian dishes; foundations stay', () => {
+    const p = pathFor(['kerala'])
+    const items = p.flatMap((s) => s.dishes)
+    expect(items).toContain('plainDal')
+    expect(items).toContain('rice')
+    expect(items).toContain('cabbageThoran')
+    expect(items).not.toContain('dalTadka')
+    expect(items).not.toContain('rajma')
+    expect(p.map((s) => s.n)).toEqual(p.map((_, i) => i + 1))
+  })
+  it('only North Indian: no Kerala dishes', () => {
+    const items = pathFor(['north']).flatMap((s) => s.dishes)
+    expect(items).toContain('dalTadka')
+    expect(items).not.toContain('eggRoast')
+    expect(items).not.toContain('appam')
+  })
+  it('both live cuisines give the full path', () => {
+    expect(pathFor(['north', 'kerala']).flatMap((s) => s.dishes)).toEqual(stages.flatMap((s) => s.dishes))
+  })
+  it('gating follows the chosen path', () => {
+    setActivePath(pathFor(['north']))
+    expect(upNext(new Set(['plainDal', 'whiteRice']))?.id).toBe('dalTadka')
+    expect(upNext(new Set(['plainDal', 'whiteRice', 'dalTadka']))?.id).toBe('chapati')
+    setActivePath(stages)
   })
 })
 

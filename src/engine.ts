@@ -6,7 +6,7 @@ import type { Dish, Pattern } from './data/types'
 export type ResolvedStep =
   | { kind: 'inherited'; technique: string; note?: string }
   | { kind: 'swapped'; technique: string; replaced: string; note?: string }
-  | { kind: 'slot'; slot: string; label: string; fill: string }
+  | { kind: 'slot'; slot: string; label: string; fill: string; does: string }
   | { kind: 'prep'; technique: string; note?: string }
 
 /** Expand a dish into concrete steps: the pattern's pipeline plus the dish's swaps, fills and prep. */
@@ -17,7 +17,8 @@ export function resolve(dish: Dish): ResolvedStep[] {
   for (const step of pattern.pipeline) {
     if ('slot' in step) {
       for (const p of dish.prep ?? []) out.push({ kind: 'prep', technique: p, note: dish.overrides?.[p] })
-      out.push({ kind: 'slot', slot: step.slot, label: step.label, fill: dish.fills[step.slot] ?? '—' })
+      const fill = dish.fills[step.slot] ?? '—'
+      out.push({ kind: 'slot', slot: step.slot, label: step.label, fill, does: (step.does ?? 'Add the {fill}').replace('{fill}', fill) })
       continue
     }
     const swap = dish.swaps?.[step.technique]

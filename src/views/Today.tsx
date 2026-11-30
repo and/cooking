@@ -1,16 +1,18 @@
-import type { Nav } from '../App'
-import { dishById, dishes, groupById, stages } from '../data/dishes'
+import type { KnownDishProps, Nav } from '../App'
+import { KnownToggle } from '../KnownDish'
+import { dishById, dishes, groupById } from '../data/dishes'
 import { techniques } from '../data/techniques'
 import { progress } from '../engine'
 import { Gloss } from '../Gloss'
 import { ServeWith } from './Lesson'
 import { longTime, shortTime } from '../time'
-import { itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
+import { getActivePath, itemName, itemOf, cookAgain, stageOf, stageOpen, upNext, type CookLog } from '../progress'
 
-export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav }) {
+export function TodayView({ logs, cooked, learned, nav, knownDishes, toggleKnownDish }: { logs: CookLog[]; cooked: Set<string>; learned: Set<string>; nav: Nav } & KnownDishProps) {
   const next = upNext(cooked)
   const again = cookAgain(logs).slice(0, 3)
-  const openStages = stages.filter((s) => stageOpen(s.n, cooked)).length
+  const path = getActivePath()
+  const openStages = path.filter((s) => stageOpen(s.n, cooked)).length
   const recent = [...logs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 
   return (
@@ -28,17 +30,20 @@ export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; coo
       <div className="today-grid">
         {next ? (
           <div className="card next-card">
-            <span className="mono kicker">UP NEXT · STAGE {stageOf(next.id).n}: {stageOf(next.id).title.toUpperCase()}</span>
+            <span className="mono kicker">UP NEXT · STAGE {stageOf(next.id)?.n}: {stageOf(next.id)?.title.toUpperCase()}</span>
             <h3>{itemName(itemOf(next.id))}</h3>
             {next.group ? (
               <p className="kv" style={{ margin: 0 }}>Choose your rice in the lesson: {groupById[next.group].variants.map((v) => `${dishById[v].name} (${shortTime(dishById[v])})`).join(', ')}.</p>
             ) : (
               <p className="kv" style={{ margin: 0 }}>{longTime(next)}{next.time.ahead ? `. Plan ahead: ${next.time.ahead}.` : ''}</p>
             )}
-            <p><Gloss>{stageOf(next.id).idea}</Gloss></p>
+            <p><Gloss>{stageOf(next.id)?.idea ?? ''}</Gloss></p>
             <NewTechniques dishId={next.id} learned={learned} />
             <ServeWith dish={next} cooked={cooked} nav={nav} />
-            <button className="btn primary big" onClick={() => nav('cook', next.id)}>Start lesson →</button>
+            <div className="next-actions">
+              <button className="btn primary big" onClick={() => nav('cook', next.id)}>Start lesson →</button>
+              <KnownToggle dishId={next.id} logs={logs} knownDishes={knownDishes} toggleKnownDish={toggleKnownDish} />
+            </div>
           </div>
         ) : (
           <div className="card next-card">
@@ -53,7 +58,7 @@ export function TodayView({ logs, cooked, learned, nav }: { logs: CookLog[]; coo
           <span className="mono kicker">PROGRESS</span>
           <Meter label="Dishes cooked" value={cooked.size} total={dishes.length} />
           <Meter label="Techniques learned" value={learned.size} total={techniques.length} />
-          <Meter label="Stages open" value={openStages} total={stages.length} />
+          <Meter label="Stages open" value={openStages} total={path.length} />
           <p className="kv" style={{ marginBottom: 0 }}>{logs.length} cook{logs.length === 1 ? '' : 's'} logged.</p>
         </div>
       </div>

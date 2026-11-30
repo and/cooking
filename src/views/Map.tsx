@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { CreditChip, type GoCredit, type Nav } from '../App'
 import { Gloss } from '../Gloss'
-import { dishById, dishes, stages } from '../data/dishes'
+import { dishById, dishes } from '../data/dishes'
 import { patternById, patterns } from '../data/patterns'
 import { techniqueById, techniques } from '../data/techniques'
 import { patternTechniques, progress, techniquesFor, usedBy } from '../engine'
-import { learningOrder } from '../progress'
+import { getActivePath, learningOrder } from '../progress'
 
 const ROW = 36
 const TOP = 40
@@ -27,7 +27,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
     const m: Record<string, { x: number; y: number; w: number }> = {}
     const bands: { n: number; title: string; y: number; h: number }[] = []
     let y = TOP
-    for (const st of stages) {
+    for (const st of getActivePath()) {
       const ts = order.techniques.filter((x) => x.stage === st.n)
       const ps = order.patterns.filter((x) => x.stage === st.n)
       const ds = order.dishes.filter((x) => x.stage === st.n)
@@ -177,7 +177,7 @@ export function MapView({ learned, known, toggle, goCredit, nav }: { learned: Se
 
       <h3 style={{ marginTop: 36, fontSize: '1.4rem' }}>The path</h3>
       <div className="stages">
-        {stages.map((s) => (
+        {getActivePath().map((s) => (
           <div className="stage" key={s.n}>
             <div className="n">STAGE {s.n}</div>
             <h4>{s.title}</h4>

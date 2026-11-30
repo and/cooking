@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { CreditChip, type GoCredit, type Nav } from '../App'
+import { CreditChip, type GoCredit, type KnownDishProps, type Nav } from '../App'
+import { KnownToggle } from '../KnownDish'
 import { dishById, groupById } from '../data/dishes'
+import { equipmentById } from '../data/equipment'
 import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
@@ -22,7 +24,7 @@ type Phase = (typeof PHASES)[number]['id']
 
 const regionClass = (r: string) => (r === 'Kerala' ? 'kerala' : r === 'North India' ? 'north' : 'everyday')
 
-interface Props {
+interface Props extends KnownDishProps {
   dish: Dish
   logs: CookLog[]
   learned: Set<string>
@@ -34,7 +36,7 @@ interface Props {
   setVisual: (v: boolean) => void
 }
 
-export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual }: Props) {
+export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual, knownDishes, toggleKnownDish }: Props) {
   // Freeze what you knew when the lesson started, so the lesson doesn't reshuffle after you save.
   const [knewBefore] = useState(() => new Set(learned))
   const [phase, setPhase] = useState<Phase>('learn')
@@ -53,13 +55,14 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave,
     <>
       <div className="lede">
         <div>
-          <span className={`pill ${regionClass(dish.region)}`}>{dish.region} · stage {stage.n}</span>{' '}
+          <span className={`pill ${regionClass(dish.region)}`}>{dish.region}{stage ? ` · stage ${stage.n}` : ' · not in your cuisines'}</span>{' '}
           {dish.draft && <span className="draft">draft recipe</span>}
           <h2 style={{ marginTop: 10 }}>{dish.name}</h2>
           <p>
             <i>{patternById[dish.pattern].name}</i> pattern, filled with {Object.values(dish.fills).join(', ')}.{' '}
             <button className="credit-chip" onClick={() => nav('classes', dish.id)}>see it as a class</button>
           </p>
+          <div className="lesson-known"><KnownToggle dishId={dish.id} logs={logs} knownDishes={knownDishes} toggleKnownDish={toggleKnownDish} /></div>
           <p className="dish-time">
             <span>{longTime(dish)}</span>
             {dish.time.ahead && <span className="ahead">Plan ahead: {dish.time.ahead}</span>}
@@ -145,6 +148,21 @@ function Learn({ dish, knew, onNext, goCredit, visual, setVisual }: { dish: Dish
               return <li key={a}><span><Gloss>{line}</Gloss></span>{visual && <MeasureVisual line={line} />}</li>
             })}
           </ul>
+          <h4 className="equip-head">Cookware</h4>
+          <ul className="equipment">
+            {dish.equipment.map((id) => {
+              const e = equipmentById[id]
+              return (
+                <li key={id}>
+                  <details>
+                    <summary><Gloss>{e.name}</Gloss></summary>
+                    <p><b>Why:</b> <Gloss>{e.why}</Gloss></p>
+                    <p><b>Don’t have one?</b> <Gloss>{e.without}</Gloss></p>
+                  </details>
+                </li>
+              )
+            })}
+          </ul>
         </aside>
         <div>
           {fresh.length > 0 && (
@@ -194,7 +212,7 @@ function Check({ dish, knew, onNext }: { dish: Dish; knew: Set<string>; onNext: 
 
 function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
   const steps = resolve(dish).flatMap((s) => {
-    if (s.kind === 'slot') return [{ text: `Add the ${s.fill}`, note: '', head: '' }]
+    if (s.kind === 'slot') return [{ text: s.does, note: '', head: '' }]
     const t = techniqueById[s.technique]
     const own = stepsFor(dish, s.technique)
     return own.map((text, i) => ({
@@ -206,6 +224,11 @@ function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
   const [checked, setChecked] = useState<Set<number>>(new Set())
   return (
     <div className="cook-layout">
+      <div>
+      <div className="get-out">
+        <b>Get these out first:</b>
+        <ul>{dish.equipment.map((id) => <li key={id}><Gloss>{equipmentById[id].name}</Gloss></li>)}</ul>
+      </div>
       <ol className="cook-list">
         {steps.map((s, i) => (
           <li key={i} className={checked.has(i) ? 'checked' : ''}>
@@ -219,6 +242,7 @@ function Cook({ dish, onNext }: { dish: Dish; onNext: () => void }) {
           </li>
         ))}
       </ol>
+      </div>
       <div>
         <Timer presets={dish.timers} />
         <p className="kv">{checked.size}/{steps.length} steps done</p>

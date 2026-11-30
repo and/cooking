@@ -35,7 +35,7 @@ export function Term({ word, meaning }: { word: string; meaning: string }) {
   }
   return (
     <>
-      <button type="button" ref={ref} className="term" aria-expanded={!!pos} onClick={(e) => { e.stopPropagation(); toggle() }}>
+      <button type="button" ref={ref} className="term" aria-expanded={!!pos} onClick={(e) => { e.stopPropagation(); e.preventDefault(); toggle() }}>
         {word}
       </button>
       {/* Rendered at the top of the page so no card or panel can cover it. */}

@@ -1,6 +1,7 @@
 import { dishById, groupById, stages } from './data/dishes'
 import { techniqueById } from './data/techniques'
-import type { Dish, Question } from './data/types'
+import type { Dish, Question, Stage } from './data/types'
+import { cuisines } from './data/cuisines'
 import { techniquesFor } from './engine'
 
 export interface CookLog {
@@ -18,14 +19,38 @@ export function cookedSet(logs: CookLog[]): Set<string> {
 }
 
 /**
- * A technique counts as learned only after you have cooked a dish that uses it,
- * or if you said you already know it.
+ * A technique counts as learned once you have cooked a dish that uses it, or you said you
+ * already know the technique, or you said you already know a dish that uses it.
  */
-export function learnedSet(logs: CookLog[], known: string[]): Set<string> {
+export function learnedSet(logs: CookLog[], known: string[], knownDishes: string[] = []): Set<string> {
   const s = new Set(known)
-  for (const id of cookedSet(logs)) if (dishById[id]) techniquesFor(dishById[id]).forEach((t) => s.add(t))
+  for (const id of [...cookedSet(logs), ...knownDishes]) if (dishById[id]) techniquesFor(dishById[id]).forEach((t) => s.add(t))
   return s
 }
+
+/** Dishes that count as done on the path: cooked at least once, or marked "I already know this". */
+export function doneSet(logs: CookLog[], knownDishes: string[]): Set<string> {
+  return new Set([...cookedSet(logs), ...knownDishes])
+}
+
+// The path you follow depends on the cuisines you chose. Foundations ("Everyday") are always in it.
+let activePath: Stage[] = stages
+
+/** Stages for the chosen cuisines: other cuisines' dishes are left out, empty stages dropped, then renumbered. */
+export function pathFor(cuisineIds: string[]): Stage[] {
+  const regions = new Set(['Everyday', ...cuisines.filter((c) => cuisineIds.includes(c.id)).flatMap((c) => c.regions)])
+  const keep = (item: string) => itemDishes(item).some((d) => regions.has(dishById[d].region))
+  const out = stages
+    .map((s) => ({ ...s, dishes: s.dishes.filter(keep) }))
+    .filter((s) => s.dishes.length > 0 || s.n === stages[stages.length - 1].n)
+  return out.map((s, i) => ({ ...s, n: i + 1 }))
+}
+
+/** Set by the app from the user's chosen cuisines. Everything below reads the active path. */
+export function setActivePath(path: Stage[]) {
+  activePath = path
+}
+export const getActivePath = () => activePath
 
 // A stage item is either a dish id or a group id (e.g. "rice": cook any one variant).
 export const itemOf = (dishId: string) => dishById[dishId]?.group ?? dishId
@@ -36,19 +61,20 @@ export const itemDone = (item: string, cooked: Set<string>) => itemDishes(item).
 /** Stage 1 is always open. A later stage opens once every item in the stage before it has been cooked. */
 export function stageOpen(n: number, cooked: Set<string>): boolean {
   if (n <= 1) return true
-  const prev = stages.find((s) => s.n === n - 1)
+  const prev = activePath.find((s) => s.n === n - 1)
   return !!prev && stageOpen(n - 1, cooked) && prev.dishes.every((d) => itemDone(d, cooked))
 }
 
-export function stageOf(dishId: string) {
-  return stages.find((s) => s.dishes.includes(itemOf(dishId)))!
+/** The stage a dish sits in on your path, or undefined if it belongs to a cuisine you didn't choose. */
+export function stageOf(dishId: string): Stage | undefined {
+  return activePath.find((s) => s.dishes.includes(itemOf(dishId)))
 }
 
 export type DishStatus = 'cooked' | 'next' | 'open' | 'locked'
 
 /** The first uncooked item, in path order, inside an open stage. A group gives its default variant. */
 export function upNext(cooked: Set<string>): Dish | null {
-  for (const s of stages) {
+  for (const s of activePath) {
     if (!stageOpen(s.n, cooked)) return null
     const item = s.dishes.find((id) => !itemDone(id, cooked))
     if (item) return dishById[itemDishes(item)[0]]
@@ -60,13 +86,14 @@ export function dishStatus(dish: Dish, cooked: Set<string>): DishStatus {
   if (cooked.has(dish.id)) return 'cooked'
   const next = upNext(cooked)
   if (next && itemOf(next.id) === itemOf(dish.id)) return 'next'
-  return stageOpen(stageOf(dish.id).n, cooked) ? 'open' : 'locked'
+  const st = stageOf(dish.id)
+  return !st || stageOpen(st.n, cooked) ? 'open' : 'locked'
 }
 
 /** Uncooked items in earlier stages: what stands between you and this dish. */
 export function blockers(dish: Dish, cooked: Set<string>): { id: string; name: string }[] {
-  const n = stageOf(dish.id).n
-  return stages
+  const n = stageOf(dish.id)?.n ?? 0
+  return activePath
     .filter((s) => s.n < n)
     .flatMap((s) => s.dishes.filter((d) => !itemDone(d, cooked)))
     .map((id) => ({ id, name: itemName(id) }))
@@ -124,7 +151,7 @@ export function learningOrder() {
   const t = new Map<string, number>()
   const p = new Map<string, number>()
   const d = new Map<string, number>()
-  for (const s of stages)
+  for (const s of activePath)
     for (const item of s.dishes)
       for (const id of itemDishes(item)) {
         const dish = dishById[id]

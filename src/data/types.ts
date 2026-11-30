@@ -32,7 +32,8 @@ export interface Technique {
 }
 
 /** A pipeline step: either a technique, or an open slot the dish fills. */
-export type Step = { technique: string } | { slot: string; label: string }
+/** `does`: the cook-mode instruction for this slot; {fill} is replaced with what the dish puts in. */
+export type Step = { technique: string } | { slot: string; label: string; does?: string }
 
 export interface Pattern {
   id: string
@@ -55,6 +56,8 @@ export interface Dish {
   prep?: string[]
   /** Replace a technique in the pattern's pipeline: original id -> new id. */
   swaps?: Record<string, string>
+  /** Pots, pans and tools to get out before starting: ids from data/equipment.ts. */
+  equipment: string[]
   /** Replace a technique's steps with this dish's exact steps (e.g. its own soak time). */
   steps?: Record<string, string[]>
   /** Extra notes that change how a step is done for this dish. */

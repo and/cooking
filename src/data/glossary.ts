@@ -39,6 +39,8 @@ export const glossary: GlossaryEntry[] = [
   { term: 'atta', meaning: 'Finely ground whole wheat flour, used for chapatis.' },
   { term: 'chapati', match: ['chapatis'], meaning: 'Thin, unleavened whole wheat flatbread cooked on a tawa. Also called roti.' },
   { term: 'roti', meaning: 'Another name for chapati (in many places).' },
+  { term: 'kadai', meaning: 'A deep, round-bottomed Indian pan, like a wok. Any wide, deep pan works.' },
+  { term: 'chakla-belan', meaning: 'The round rolling board (chakla) and thin rolling pin (belan) used for chapatis.' },
   { term: 'tawa', meaning: 'A flat or slightly curved griddle pan, usually iron.' },
   { term: 'appam', meaning: 'Kerala pancake from fermented rice-coconut batter: lacy crisp edges, soft spongy centre.' },
   { term: 'appachatti', meaning: 'The small, deep, curved pan used for appam.' },

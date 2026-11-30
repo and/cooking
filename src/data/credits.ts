@@ -93,6 +93,14 @@ export const credits: Credit[] = [
     note: 'Collective tradition. Tofu in place of paneer is this project’s own personal choice, not a traditional rule.',
   },
   {
+    id: 'popularity',
+    concept: 'Which cuisines to add next',
+    who: 'Swiggy and Justdial (public reports)',
+    work: '“How India Swiggy’d 2025” annual report; Justdial food search trends',
+    url: 'https://www.swiggy.com/corporate/press-release/how-india-swiggyd-2025-a-feast-for-the-fast-the-foodie-and-the-future/',
+    note: 'Biryani, idli and dosa top national orders; regional searches lean Gujarati, Maharashtrian, Andhra and Udupi. We used these signals to order the “coming soon” cuisines.',
+  },
+  {
     id: 'reviewers',
     concept: 'What learners actually struggle with',
     who: 'App Store and Google Play reviewers',

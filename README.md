@@ -40,6 +40,9 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 
 ## What's in the app
 
+- **Choose your cuisines**: on first visit, pick what to learn. North Indian (Punjabi) and Kerala are live; South Indian tiffin, Hyderabadi & Andhra, Gujarati, Bengali, Maharashtrian and Rajasthani are coming soon ("Ask for this" opens a GitHub issue). Foundations are shared; each cuisine is its own track. Change it any time on the Path page.
+- **Already know a dish?** Mark it "I already know this dish": it counts as done and unlocks the next steps. Undo any time.
+- **Cookware**: every dish lists what to get out; tap an item for why you need it and what to use if you don't have one.
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
 - **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
 - **Lessons for all 19 dishes**: ingredients scaled to however many people you cook for (default 1), the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
@@ -49,7 +52,7 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 - **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.
 - **Fridge**: tick ingredients and get dishes, including new ones improvised from pattern slots.
 - **Fix it**: a searchable symptom → cause → fix table ("bitter", "watery", "flat").
-- **Words**: plain-English meanings for every kitchen or non-English word. In the app these words are underlined: tap to see the meaning.
+- **Words**: an appendix with search and A–Z: plain-English meanings for every kitchen or non-English word. In the app these words are underlined: tap to see the meaning.
 - **Credits**: where every idea comes from.
 
 All recipes are **drafts**: general versions, not any one family's or district's recipe. Corrections are welcome. Please open an issue.

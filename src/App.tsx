@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { creditById } from './data/credits'
 import { dishById } from './data/dishes'
-import { cookedSet, learnedSet, migrateOldLogs, type CookLog } from './progress'
+import { liveCuisines } from './data/cuisines'
+import { doneSet, learnedSet, migrateOldLogs, pathFor, setActivePath, type CookLog } from './progress'
 import { useStored } from './store'
 import { Welcome } from './Welcome'
 import { ClassesView } from './views/Classes'
@@ -29,6 +30,12 @@ type Tab = (typeof TABS)[number]['id'] | 'cook'
 export type GoCredit = (id: string) => void
 /** keepScroll: stay where you are (e.g. switching rice type), instead of jumping to the top. */
 export type Nav = (tab: string, arg?: string, opts?: { keepScroll?: boolean }) => void
+
+/** Dishes marked "I already know this". */
+export interface KnownDishProps {
+  knownDishes: string[]
+  toggleKnownDish: (id: string) => void
+}
 
 /** Small inline link to the person or tradition an idea comes from. */
 export function CreditChip({ ids, go }: { ids?: string[]; go: GoCredit }) {
@@ -60,9 +67,17 @@ export default function App() {
   const [known, setKnown] = useStored<string[]>('known', [])
   // Asked on first visit: show pictures of cups and spoons? null = not asked yet.
   const [visual, setVisual] = useStored<boolean | null>('visual', null)
+  // Cuisines to learn: null = not asked yet. Sets which dishes are on your path.
+  const [cuisineIds, setCuisineIds] = useStored<string[] | null>('cuisines', null)
+  const path = useMemo(() => pathFor(cuisineIds ?? liveCuisines.map((c) => c.id)), [cuisineIds])
+  setActivePath(path)
 
-  const cooked = useMemo(() => cookedSet(logs), [logs])
-  const learned = useMemo(() => learnedSet(logs, known), [logs, known])
+  // Dishes you could already cook before using the app: count as done, no cook log needed.
+  const [knownDishes, setKnownDishes] = useStored<string[]>('knownDishes', [])
+  const toggleKnownDish = (id: string) => setKnownDishes(knownDishes.includes(id) ? knownDishes.filter((x) => x !== id) : [...knownDishes, id])
+  const cooked = useMemo(() => doneSet(logs, knownDishes), [logs, knownDishes])
+  const learned = useMemo(() => learnedSet(logs, known, knownDishes), [logs, known, knownDishes])
+  const knownProps = { knownDishes, toggleKnownDish }
   const toggleKnown = (id: string) => setKnown(known.includes(id) ? known.filter((x) => x !== id) : [...known, id])
 
   // Where to scroll after the next page renders: a saved position, or the top.
@@ -104,7 +119,9 @@ export default function App() {
 
   return (
     <div className="shell">
-      {visual === null && <Welcome onChoose={setVisual} />}
+      {(visual === null || cuisineIds === null) && (
+        <Welcome askCuisines={cuisineIds === null} askVisual={visual === null} onCuisines={setCuisineIds} onVisual={setVisual} />
+      )}
       <header className="masthead">
         <div>
           <h1>
@@ -132,10 +149,10 @@ export default function App() {
       </nav>
 
       <main key={tab + (arg ?? '')} className="view">
-        {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
-        {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
+        {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} />}
+        {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} {...knownProps} cuisineIds={cuisineIds ?? []} setCuisineIds={setCuisineIds} />}
         {tab === 'cook' && arg && (
-          <LessonView dish={dishById[arg]} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
+          <LessonView dish={dishById[arg]} {...knownProps} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
             onSave={(l) => setLogs([...logs, l])} />
         )}
         {tab === 'map' && <MapView learned={learned} known={known} toggle={toggleKnown} goCredit={goCredit} nav={nav} />}
