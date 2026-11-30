@@ -43,6 +43,7 @@ Each lesson goes **Learn → Check → Cook → Log**. It never quizzes you on s
 - **Today**: your next dish, things to cook again (with last time's "fix next time" note), progress.
 - **Path**: 9 stages. A stage opens once every dish in the stage before it is cooked. Locked lessons can still be read.
 - **Lessons for all 19 dishes**: ingredients scaled to however many people you cook for (default 1), the techniques that are new to you (the ones you know are folded away), check questions only on what was taught, a step-by-step cook mode with timers that beep and keep the screen on, and a log.
+- **Measuring pictures**: on first visit the app asks whether pictures help you. If yes, every cup, teaspoon and tablespoon amount gets a drawing: the cup or spoon split into equal parts with the right number filled (¼ cup = 4 parts, 1 filled). A switch in each lesson turns it on or off.
 - **Real progress**: a technique counts as learned only once you've cooked a dish that uses it (or you tick "I already know this" on the skill map).
 - **Skill map**: see how techniques feed patterns and dishes.
 - **Dish classes**: each dish as inherited, swapped, slot and override blocks, with a code view.

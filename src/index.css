@@ -386,6 +386,25 @@ textarea { width: 100%; font: inherit; border: 1.5px solid var(--ink); border-ra
 .dish-time > span:first-child::before { content: '⏱ '; }
 .dish-time .ahead { color: var(--chilli); font-weight: 700; }
 
+/* Measure pictures */
+.switch { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--ink-2); margin: 4px 0 2px; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--leaf); }
+.ingredients ul.with-pictures { list-style: none; padding-left: 0; }
+.ingredients ul.with-pictures li { padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+.measure { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.measure small { color: var(--ink-2); font-size: 0.75rem; margin-left: 4px; }
+.measure-times { font-size: 0.9rem; margin-right: 2px; }
+.measure-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 18px 0; }
+.measure-preview > div { background: var(--paper); border: 1.5px solid var(--rule); border-radius: 8px; padding: 10px; display: grid; gap: 4px; justify-items: start; }
+.measure-preview > div > span { font-weight: 700; }
+.measure-preview .measure small { display: none; }
+
+/* Welcome */
+.welcome { position: fixed; inset: 0; z-index: 900; background: rgba(31, 43, 40, 0.55); display: grid; place-items: center; padding: 16px; overflow-y: auto; animation: rise 0.3s ease both; }
+.welcome-card { background: var(--coconut); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--turmeric); padding: 26px; max-width: 620px; width: 100%; }
+.welcome-card h2 { font-size: clamp(1.6rem, 5vw, 2.2rem); margin: 6px 0 10px; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 /* Serve with */
 .serve-with { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 14px; font-size: 0.92rem; }
 .serve-with > span { color: var(--ink-2); font-weight: 700; }

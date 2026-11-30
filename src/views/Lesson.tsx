@@ -5,6 +5,7 @@ import { patternById } from '../data/patterns'
 import { techniqueById } from '../data/techniques'
 import type { Dish } from '../data/types'
 import { resolve, techniquesFor } from '../engine'
+import { MeasureVisual } from '../Measure'
 import { scaleAmount } from '../scale'
 import { useStored } from '../store'
 import { Gloss } from '../Gloss'
@@ -29,9 +30,11 @@ interface Props {
   goCredit: GoCredit
   nav: Nav
   onSave: (l: CookLog) => void
+  visual: boolean
+  setVisual: (v: boolean) => void
 }
 
-export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave }: Props) {
+export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave, visual, setVisual }: Props) {
   // Freeze what you knew when the lesson started, so the lesson doesn't reshuffle after you save.
   const [knewBefore] = useState(() => new Set(learned))
   const [phase, setPhase] = useState<Phase>('learn')
@@ -88,7 +91,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
         ))}
       </div>
 
-      {phase === 'learn' && <Learn dish={dish} knew={knewBefore} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
+      {phase === 'learn' && <Learn dish={dish} knew={knewBefore} visual={visual} setVisual={setVisual} goCredit={goCredit} onNext={() => next('learn', 'check')} />}
       {phase === 'check' && <Check dish={dish} knew={knewBefore} onNext={() => next('check', 'cook')} />}
       {phase === 'cook' && <Cook dish={dish} onNext={() => next('cook', 'log')} />}
       {phase === 'log' && (
@@ -99,7 +102,7 @@ export function LessonView({ dish, logs, learned, cooked, goCredit, nav, onSave 
   )
 }
 
-function Learn({ dish, knew, onNext, goCredit }: { dish: Dish; knew: Set<string>; onNext: () => void; goCredit: GoCredit }) {
+function Learn({ dish, knew, onNext, goCredit, visual, setVisual }: { dish: Dish; knew: Set<string>; onNext: () => void; goCredit: GoCredit; visual: boolean; setVisual: (v: boolean) => void }) {
   // Remembered across lessons; starts at 1.
   const [servings, setServings] = useStored<number>('servings', 1)
   const ids = techniquesFor(dish)
@@ -132,7 +135,16 @@ function Learn({ dish, knew, onNext, goCredit }: { dish: Dish; knew: Set<string>
             <button className="step-btn" onClick={() => setServings(Math.min(12, servings + 1))} disabled={servings >= 12} aria-label="More people">+</button>
             <span>{servings === 1 ? 'person' : 'people'}</span>
           </div>
-          <ul>{dish.amounts.map((a) => <li key={a}><Gloss>{scaleAmount(a, servings)}</Gloss></li>)}</ul>
+          <label className="switch">
+            <input type="checkbox" checked={visual} onChange={(e) => setVisual(e.target.checked)} />
+            <span>Pictures of cups and spoons</span>
+          </label>
+          <ul className={visual ? 'with-pictures' : ''}>
+            {dish.amounts.map((a) => {
+              const line = scaleAmount(a, servings)
+              return <li key={a}><span><Gloss>{line}</Gloss></span>{visual && <MeasureVisual line={line} />}</li>
+            })}
+          </ul>
         </aside>
         <div>
           {fresh.length > 0 && (

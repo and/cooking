@@ -3,6 +3,7 @@ import { creditById } from './data/credits'
 import { dishById } from './data/dishes'
 import { cookedSet, learnedSet, migrateOldLogs, type CookLog } from './progress'
 import { useStored } from './store'
+import { Welcome } from './Welcome'
 import { ClassesView } from './views/Classes'
 import { CreditsView } from './views/Credits'
 import { FixView } from './views/Fix'
@@ -57,6 +58,8 @@ export default function App() {
   const [flash, setFlash] = useState<string | null>(null)
   const [logs, setLogs] = useStored<CookLog[]>('cooklogs', () => migrateOldLogs(localStorage))
   const [known, setKnown] = useStored<string[]>('known', [])
+  // Asked on first visit: show pictures of cups and spoons? null = not asked yet.
+  const [visual, setVisual] = useStored<boolean | null>('visual', null)
 
   const cooked = useMemo(() => cookedSet(logs), [logs])
   const learned = useMemo(() => learnedSet(logs, known), [logs, known])
@@ -101,6 +104,7 @@ export default function App() {
 
   return (
     <div className="shell">
+      {visual === null && <Welcome onChoose={setVisual} />}
       <header className="masthead">
         <div>
           <h1>
@@ -131,7 +135,7 @@ export default function App() {
         {tab === 'today' && <TodayView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
         {tab === 'path' && <PathView logs={logs} cooked={cooked} learned={learned} nav={nav} />}
         {tab === 'cook' && arg && (
-          <LessonView dish={dishById[arg]} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
+          <LessonView dish={dishById[arg]} visual={!!visual} setVisual={setVisual} logs={logs} learned={learned} cooked={cooked} goCredit={goCredit} nav={nav}
             onSave={(l) => setLogs([...logs, l])} />
         )}
         {tab === 'map' && <MapView learned={learned} known={known} toggle={toggleKnown} goCredit={goCredit} nav={nav} />}
